@@ -1,4 +1,4 @@
-import { el, ganti, buatTab, kartu, kosong, toast } from './dom.js';
+import { el, ganti, buatTab, kartu, kosong, toast, tanya, jam } from './dom.js';
 import { panggil } from './api.js';
 import { ikon } from './ikon.js';
 import { bukaBantuan } from './bantuan.js';
@@ -33,6 +33,7 @@ async function beranda(isi, ctx, pindah) {
   const langkahAwal = r.paket === 0;
   ganti(isi,
     el('h1', {}, `Halo, ${ctx.pengguna.nama.split(' ')[0]}`),
+    kartuSesi(r.sesi, () => beranda(isi, ctx, pindah)),
     aktif ? el('section', { kelas: 'kartu sorot' }, el('div', { kelas: 'redup kecil' }, 'Kuis sedang berjalan'), el('h2', {}, aktif.judul || 'Kuis live'),
       el('div', { kelas: 'kode-kecil' }, aktif.kode),
       el('button', { kelas: 'tombol', onclick: () => { localStorage.setItem('kuisGuruAktif', aktif.id); pindah('kuis'); } }, 'Lanjut ke kuis')) : null,
@@ -44,6 +45,23 @@ async function beranda(isi, ctx, pindah) {
         aksiBesar('materi', 'Bagikan materi', `${r.materi} materi`, () => { localStorage.setItem('lainnyaBuka', 'materi'); pindah('lainnya'); }))),
     langkahAwal ? kosong('Mulai dari sini', 'Belum ada paket soal. Paket soal adalah kumpulan pertanyaan yang dipakai ulang untuk kuis live maupun PR.', el('button', { kelas: 'tombol', onclick: () => pindah('paket') }, 'Buat paket soal pertama')) : null,
     el('button', { kelas: 'tombol-teks', onclick: () => bukaBantuan('guru') }, 'Lihat cara memakai'));
+}
+
+export function kartuSesi(sesi, muatUlang) {
+  const tombol = sesi.aktif
+    ? el('button', { kelas: 'tombol bahaya', onclick: async () => {
+      if (!(await tanya('Akhiri sesi belajar? Semua HP siswa akan terbuka kuncinya dan keluar otomatis.'))) return;
+      try { await panggil('sesiTutup'); toast('Sesi ditutup. Siswa keluar otomatis.', 'sukses'); muatUlang(); } catch (g) { toast(g.message, 'galat'); }
+    } }, 'Akhiri sesi hari ini')
+    : el('button', { kelas: 'tombol', onclick: async () => {
+      try { await panggil('sesiBuka', { jam: 8 }); toast('Sesi dibuka. Siswa yang login akan terkunci.', 'sukses'); muatUlang(); } catch (g) { toast(g.message, 'galat'); }
+    } }, 'Buka sesi belajar');
+  return el('section', { kelas: 'kartu' + (sesi.aktif ? ' sorot' : '') },
+    el('div', { kelas: 'baris spasi' }, el('h2', {}, 'Sesi belajar'), el('span', { kelas: 'lencana ' + (sesi.aktif ? 'ok' : '') }, sesi.aktif ? 'Berjalan' : 'Belum dibuka')),
+    el('p', { kelas: 'redup' }, sesi.aktif
+      ? `Siswa terkunci di aplikasi. Berakhir otomatis ${jam(sesi.berakhir)} atau saat kamu mengakhirinya.`
+      : 'Buka sesi supaya siswa bisa masuk dan terkunci di aplikasi. Membuat kuis live otomatis membuka sesi.'),
+    tombol);
 }
 
 export function aksiBesar(namaIkon, judul, ket, klik) {

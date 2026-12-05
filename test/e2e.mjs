@@ -114,14 +114,14 @@ try {
   await teksAda(budi, 'Koneksi terputus', 12000);
   cek('perangkat terkunci saat koneksi putus', true);
   await budi.screenshot({ path: '/tmp/e2e/budi-putus.png' });
-  await klikTeks(budi, 'Masukkan kode operator');
+  await klikTeks(budi, 'Masukkan kode rahasia');
   await budi.type('#penutup input', 'SALAHSALAH');
-  await klikTeks(budi, 'Lepas kunci');
+  await klikTeks(budi, 'Keluar', '#penutup button');
   await teksAda(budi, 'Kode salah');
   cek('kode operator salah ditolak (luring)', true);
   await budi.$eval('#penutup input', (i) => { i.value = ''; });
   await budi.type('#penutup input', kodeOperator.toLowerCase());
-  await klikTeks(budi, 'Lepas kunci');
+  await klikTeks(budi, 'Keluar', '#penutup button');
   await teksAda(budi, 'Atur alamat server');
   cek('kode operator benar melepas kunci dan logout paksa', true);
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
@@ -164,6 +164,33 @@ try {
   await klikTeks(guru, 'Beranda', 'nav button'); await teksAda(guru, 'Mau ngapain'); await guru.screenshot({ path: '/tmp/e2e/guru-beranda.png' });
 
   const ai = await guru.evaluate(() => 1);
+  // tombol keluar siswa wajib kode rahasia
+  await klikTeks(ani, 'Keluar');
+  await teksAda(ani, 'Keluar dari aplikasi');
+  await ani.type('#penutup input', 'salah banget');
+  await klikTeks(ani, 'Keluar', '#penutup button');
+  await teksAda(ani, 'Kode salah');
+  cek('kode rahasia salah ditolak', true);
+  await ani.click('#penutup input', { clickCount: 3 });
+  await ani.type('#penutup input', 'SMP Sains 5500');
+  await klikTeks(ani, 'Keluar', '#penutup button');
+  await teksAda(ani, 'NIS / ID pengguna');
+  cek('kode rahasia benar membuka kunci dan keluar', true);
+  // tombol kembali memunculkan popup
+  await masuk(ani, '1001', '222222');
+  await ani.evaluate(() => history.back());
+  await teksAda(ani, 'Keluar dari aplikasi');
+  cek('tombol kembali memunculkan popup kode', true);
+  await ani.screenshot({ path: '/tmp/e2e/ani-popup-keluar.png' });
+  // guru menutup sesi: siswa keluar otomatis
+  await klikTeks(ani, 'Batal', '#penutup button');
+  const tokenGuru = api('masuk', null, { id: 'guru1', pin: '111111' }).data.token;
+  api('sesiTutup', tokenGuru, {});
+  await teksAda(ani, 'NIS / ID pengguna', 15000);
+  cek('sesi ditutup guru: siswa keluar otomatis', true);
+  await masuk(ani, '1001', '222222');
+  await teksAda(ani, 'Sesi belajar belum dibuka');
+  cek('login saat sesi tutup: tidak ada fitur, tidak terkunci', true);
   console.log(`\nSemua ${lulus} pemeriksaan lulus.`);
 } catch (e) {
   console.error('\n' + e.message);

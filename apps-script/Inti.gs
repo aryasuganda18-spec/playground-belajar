@@ -17,7 +17,10 @@ var BATAS_PING_MS = 20000;
 var ITERASI_KODE = 1000;
 var ALFABET_KODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+var VERSI_SERVER = 'v6-sesi';
+
 var PENGATURAN_AWAL = {
+  sesi: { aktif: false, mulai: 0, berakhir: 0, oleh: '' },
   blok: [
     'roblox.com', 'minecraft.net', 'epicgames.com', 'fortnite.com', 'steampowered.com', 'steamcommunity.com',
     'miniclip.com', 'y8.com', 'poki.com', 'crazygames.com', 'friv.com', 'itch.io', 'garena.com',
@@ -215,6 +218,28 @@ function buatInti(env) {
     return { token: buatToken(pengguna), pengguna: profil(pengguna), konfig: konfigUntuk(pengguna) };
   };
 
+  function sesiAktif() {
+    var x = pengaturan().sesi || {};
+    return !!x.aktif && Number(x.berakhir) > sekarang();
+  }
+
+  function infoSesi() {
+    var x = pengaturan().sesi || {};
+    var aktif = sesiAktif();
+    return { aktif: aktif, mulai: aktif ? Number(x.mulai) : 0, berakhir: aktif ? Number(x.berakhir) : 0, oleh: aktif ? x.oleh : '' };
+  }
+
+  function simpanSesi(nilai) {
+    var ada = env.db.ubah('pengaturan', function (x) { return x.kunci === 'sesi'; }, { nilai_j: JSON.stringify(nilai) });
+    if (!ada) env.db.tambah('pengaturan', { kunci: 'sesi', nilai_j: JSON.stringify(nilai) });
+  }
+
+  function bukaSesi(pengguna, jam) {
+    var j = Math.min(14, Math.max(1, Number(jam) || 8));
+    simpanSesi({ aktif: true, mulai: sekarang(), berakhir: sekarang() + j * 3600000, oleh: pengguna.id });
+    catat(pengguna.id, 'sesi_buka', j + ' jam');
+  }
+
   function konfigUntuk(pengguna) {
     var c = pengaturan();
     return {
@@ -223,7 +248,9 @@ function buatInti(env) {
       peramban: pengguna.peran === 'siswa'
         ? { mode: c.modeSiswa, blok: c.blok, kataBlok: c.kataBlok, izin: c.izinSiswa }
         : { mode: 'bebas', blok: [], kataBlok: [], izin: [] },
-      ai: { siswa: c.aiBatasSiswa > 0 }
+      ai: { siswa: c.aiBatasSiswa > 0 },
+      sesi: infoSesi(),
+      versi: VERSI_SERVER
     };
   }
 
@@ -237,6 +264,7 @@ function buatInti(env) {
       var materiSiswa = env.db.baca('materi').filter(function (m) { return json(m.kelas_j, []).indexOf(pengguna.kelas) >= 0; });
       return { tugasTerbuka: terbuka.length, materi: materiSiswa.length };
     }
+    var sesiInfo = infoSesi();
     var semuaKuis = env.db.baca('kuis').filter(function (x) { return (pengguna.peran === 'admin' || x.guru === pengguna.id) && x.fase !== 'selesai'; });
     var aktif = semuaKuis[semuaKuis.length - 1];
     var info = aktif ? { id: aktif.id, kode: kodeKuis(aktif.kode), fase: aktif.fase, judul: (json(aktif.state_j, {}) || {}).judul || '' } : null;
@@ -245,6 +273,7 @@ function buatInti(env) {
         paket: env.db.baca('paket').filter(function (x) { return x.guru === pengguna.id; }).length,
         tugas: env.db.baca('tugas').filter(function (x) { return x.guru === pengguna.id; }).length,
         materi: env.db.baca('materi').filter(function (x) { return x.guru === pengguna.id; }).length,
+        sesi: sesiInfo,
         kuisAktif: info
       };
     }
@@ -254,6 +283,7 @@ function buatInti(env) {
       guru: akun.filter(function (x) { return x.peran === 'guru'; }).length,
       kodeAktif: env.db.baca('kode_operator').filter(function (x) { return !x.dipakai_oleh && Number(x.berlaku_sampai) > sk; }).length,
       aiSiap: !!env.prop('OPENROUTER_KEY'),
+      sesi: sesiInfo,
       kuisAktif: info
     };
   };
@@ -262,7 +292,22 @@ function buatInti(env) {
     env.cache.simpan('ping:' + pengguna.id, sekarang(), 120);
     var kick = env.cache.ambil('kick:' + pengguna.id);
     if (kick) env.cache.hapus('kick:' + pengguna.id);
-    return { waktuServer: sekarang(), keluar: !!kick };
+    return { waktuServer: sekarang(), keluar: !!kick, sesi: pengguna.peran === 'siswa' ? sesiAktif() : true };
+  };
+
+  aksi.sesiStatus = function () { return infoSesi(); };
+
+  aksi.sesiBuka = function (pengguna, p) {
+    perlu(pengguna, 'guru', 'admin');
+    bukaSesi(pengguna, p.jam);
+    return infoSesi();
+  };
+
+  aksi.sesiTutup = function (pengguna) {
+    perlu(pengguna, 'guru', 'admin');
+    simpanSesi({ aktif: false, mulai: 0, berakhir: 0, oleh: pengguna.id });
+    catat(pengguna.id, 'sesi_tutup', '');
+    return infoSesi();
   };
 
   aksi.keluarkan = function (pengguna, p) {
@@ -523,6 +568,8 @@ function buatInti(env) {
     var k = { id: idBaru('kz'), kode: kode, paketId: paket.id, judul: paket.judul, guru: pengguna.id, fase: 'lobi', indeks: -1, durasi: durasi, mulai: 0, soal: soal, peserta: [], skor: {}, beruntun: {}, hasil: null };
     env.db.tambah('kuis', { id: k.id, kode: kode, paket_id: paket.id, guru: pengguna.id, fase: 'lobi', dibuat: new Date(sekarang()).toISOString(), state_j: JSON.stringify(k) });
     simpanKuis(k, false);
+    env.cache.simpan('kode:' + kode, k.id, 21000);
+    if (!sesiAktif()) bukaSesi(pengguna, 8);
     return { id: k.id, kode: kode };
   };
 
@@ -531,13 +578,22 @@ function buatInti(env) {
     var mentah = teksAman(p.kode, 10).replace(/\D/g, '');
     var kode = kodeKuis(mentah);
     if (mentah.length !== 6) throw galat('TIDAK_ADA', 'Kode kuis terdiri dari 6 angka. Cek lagi angka di layar guru.');
-    var cocok = env.db.baca('kuis').filter(function (x) { return kodeKuis(x.kode) === kode; });
-    var baris = cocok.filter(function (x) { return x.fase !== 'selesai'; })[0];
-    if (!baris && cocok.length) throw galat('SELESAI', 'Kuis dengan kode ini sudah selesai. Minta guru membuat kuis baru.');
-    if (!baris) throw galat('TIDAK_ADA', 'Kode ' + kode + ' belum terdaftar. Pastikan guru sudah menekan tombol Mulai kuis dan angkanya sama persis.');
+    var baris = null;
+    var idCepat = env.cache.ambil('kode:' + kode);
+    if (idCepat) baris = { id: idCepat };
+    if (!baris) {
+      var semuaKuis = env.db.baca('kuis');
+      var cocok = semuaKuis.filter(function (x) { return kodeKuis(x.kode) === kode; });
+      baris = cocok.filter(function (x) { return x.fase !== 'selesai'; })[0];
+      if (!baris && cocok.length) throw galat('SELESAI', 'Kuis dengan kode ini sudah selesai. Minta guru membuat kuis baru.');
+      if (!baris) {
+        var jumlahAktif = semuaKuis.filter(function (x) { return x.fase !== 'selesai'; }).length;
+        throw galat('TIDAK_ADA', 'Kode ' + kode + ' belum terdaftar (server ' + VERSI_SERVER + ' mencatat ' + jumlahAktif + ' kuis aktif). Pastikan guru sudah menekan Mulai kuis dan angkanya sama persis.');
+      }
+    }
     return env.kunci(function () {
       var k = muatKuis(baris.id);
-      if (k.fase === 'selesai') throw galat('TIDAK_ADA', 'Kuis sudah selesai.');
+      if (k.fase === 'selesai') throw galat('SELESAI', 'Kuis dengan kode ini sudah selesai. Minta guru membuat kuis baru.');
       if (!k.peserta.some(function (x) { return x.u === pengguna.id; })) {
         if (k.peserta.length >= 60) throw galat('PENUH', 'Kuis penuh (maks 60 peserta).');
         k.peserta.push({ u: pengguna.id, nama: pengguna.nama });
@@ -960,11 +1016,14 @@ function buatInti(env) {
     return { log: env.db.baca('log').slice(-100).reverse() };
   };
 
+  var BEBAS_SESI = ['saya', 'denyut', 'sesiStatus', 'kodeTiket', 'kodePakai'];
+
   function tangani(badan) {
     try {
       var nama = String(badan && badan.aksi || '');
       if (!Object.prototype.hasOwnProperty.call(aksi, nama)) throw galat('AKSI', 'Aksi tidak dikenal.');
       var pengguna = nama === 'masuk' ? null : bacaToken(badan.token);
+      if (pengguna && pengguna.peran === 'siswa' && BEBAS_SESI.indexOf(nama) < 0 && !sesiAktif()) throw galat('SESI_TUTUP', 'Sesi belajar belum dibuka atau sudah ditutup guru.');
       return { ok: true, data: aksi[nama](pengguna, badan.data || {}) };
     } catch (e) {
       if (!e.kode) return { ok: false, kode: 'SERVER', galat: 'Terjadi kesalahan di server: ' + String(e.message || e).slice(0, 200) };

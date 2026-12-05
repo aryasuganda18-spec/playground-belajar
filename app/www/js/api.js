@@ -43,6 +43,7 @@ export async function panggil(aksi, data = {}, { batas = 25000, token } = {}) {
       sesi.hapus();
       window.dispatchEvent(new Event('sesi-habis'));
     }
+    if (isi.kode === 'SESI_TUTUP') window.dispatchEvent(new Event('sesi-tutup'));
     throw new GalatApi(isi.kode, isi.galat);
   }
   return isi.data;

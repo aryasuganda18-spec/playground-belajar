@@ -71,6 +71,7 @@ function buatAdaptorSheets(ss) {
     tambah: function (nama, o) {
       lembar(nama).appendRow(keBaris(SKEMA[nama], o));
       basi(nama);
+      SpreadsheetApp.flush();
     },
     tambahBanyak: function (nama, daftar) {
       if (!daftar.length) return;
@@ -93,7 +94,7 @@ function buatAdaptorSheets(ss) {
         sh.getRange(i + 2, 1, 1, kolom.length).setValues([keBaris(kolom, o)]);
         jumlah++;
       });
-      if (jumlah) basi(nama);
+      if (jumlah) { basi(nama); SpreadsheetApp.flush(); }
       return jumlah;
     },
     hapus: function (nama, cocok) {

@@ -1,6 +1,7 @@
 import { el, ganti, buatTab, kartu, medan, toast, jalankanForm, modal, langkah } from './dom.js';
 import { bukaBantuan } from './bantuan.js';
 import { ikon } from './ikon.js';
+import { kartuSesi } from './guru.js';
 import { panggil } from './api.js';
 import { muatXlsx, unduhXlsx, unduhCsv } from './impor.js';
 
@@ -18,7 +19,7 @@ export function mulaiAdmin(wadah, ctx) {
 async function beranda(isi, ctx, pindah) {
   const r = await panggil('ringkasan');
   const butir = (selesai, judul, ket, id) => el('li', { kelas: 'cek' + (selesai ? ' selesai' : '') }, el('span', { kelas: 'centang' }, selesai ? ikon('centang', 16) : ''), el('div', {}, el('b', {}, judul), el('div', { kelas: 'redup kecil' }, ket)), el('button', { kelas: 'tombol sekunder kecil', onclick: () => pindah(id) }, selesai ? 'Lihat' : 'Kerjakan'));
-  ganti(isi, el('h1', {}, 'Siap-siap sekolah'),
+  ganti(isi, el('h1', {}, 'Siap-siap sekolah'), kartuSesi(r.sesi, () => beranda(isi, ctx, pindah)),
     el('section', { kelas: 'kartu' }, el('h2', {}, 'Daftar persiapan'),
       el('ul', { kelas: 'daftar' },
         butir(r.guru > 0, 'Akun guru', `${r.guru} guru terdaftar`, 'pengguna'),

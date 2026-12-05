@@ -38,7 +38,7 @@ function muat(koersi = false) {
   const props = new Map();
   const kv = new Map();
   const ctx = vm.createContext({
-    SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: () => ss, create: () => ss },
+    SpreadsheetApp: { flush: () => {}, getActiveSpreadsheet: () => ss, openById: () => ss, create: () => ss },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v) }) },
     CacheService: { getScriptCache: () => ({ get: (k) => kv.get(k) ?? null, put: (k, v) => kv.set(k, v), remove: (k) => kv.delete(k) }) },
     LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },

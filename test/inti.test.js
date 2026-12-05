@@ -22,7 +22,9 @@ async function siapkanKelas(opsi) {
   });
   assert.equal(impor.ok, true);
   const masuk = async (id, pin) => (await api('masuk', null, { id, pin })).data.token;
-  return { sistem, api, admin, guru: await masuk('guru1', '111111'), ani: await masuk('1001', '222222'), budi: await masuk('1002', '333333'), cici: await masuk('1003', '444444') };
+  const guruToken = await masuk('guru1', '111111');
+  await api('sesiBuka', guruToken, { jam: 8 });
+  return { sistem, api, admin, guru: guruToken, ani: await masuk('1001', '222222'), budi: await masuk('1002', '333333'), cici: await masuk('1003', '444444') };
 }
 
 const soalContoh = [
@@ -280,4 +282,20 @@ test('ringkasan per peran dan pesan galat gabung kuis', async () => {
   const salah = await k.api('kuisGabung', k.ani, { kode: kuis.kode === '999999' ? '111111' : '999999' });
   assert.match(salah.galat, /belum terdaftar/);
   assert.equal((await k.api('kuisGabung', k.ani, { kode: ` ${kuis.kode} ` })).ok, true);
+});
+
+test('sesi harian: siswa dikunci keluar dari fitur saat sesi tutup, denyut memberi tahu', async () => {
+  const k = await siapkanKelas();
+  assert.equal((await k.api('denyut', k.ani, {})).data.sesi, true);
+  assert.equal((await k.api('tugasDaftar', k.ani, {})).ok, true);
+  assert.equal((await k.api('sesiTutup', k.ani, {})).kode, 'DILARANG');
+  assert.equal((await k.api('sesiTutup', k.guru, {})).data.aktif, false);
+  assert.equal((await k.api('denyut', k.ani, {})).data.sesi, false);
+  const ditolak = await k.api('tugasDaftar', k.ani, {});
+  assert.equal(ditolak.kode, 'SESI_TUTUP');
+  assert.equal((await k.api('saya', k.ani, {})).data.konfig.sesi.aktif, false);
+  assert.equal((await k.api('tugasDaftar', k.guru, {})).ok, true);
+  const paket = (await k.api('paketSimpan', k.guru, { judul: 'P', soal: soalContoh })).data.id;
+  await k.api('kuisBuat', k.guru, { paketId: paket });
+  assert.equal((await k.api('denyut', k.ani, {})).data.sesi, true);
 });

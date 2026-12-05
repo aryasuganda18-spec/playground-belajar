@@ -95,3 +95,11 @@ Kebutuhan teknis: Capacitor 9 butuh Node 24 dan JDK 21 (sudah diatur di workflow
 
 1. Apps Script: ganti isi `Code.gs`, `Inti.gs`, `Kripto.gs` dengan versi baru → Deploy → Kelola deployment → ikon pensil → Versi baru → Deploy (URL tetap).
 2. Repo: `git add -A && git commit -m "ui baru" && git push`, lalu jalankan ulang workflow Build APK dan pasang APK baru.
+
+## Sesi belajar & kunci (v6)
+
+- Guru/admin menekan **Buka sesi belajar** (atau membuat kuis live, yang otomatis membuka sesi) dan **Akhiri sesi hari ini**. Sesi juga berakhir otomatis setelah 8 jam.
+- Siswa hanya bisa memakai fitur saat sesi berjalan dan aplikasi terkunci. Saat guru mengakhiri sesi, kunci terlepas dan siswa keluar otomatis.
+- Tombol Keluar dan tombol Kembali memunculkan popup kode rahasia. Mengganti kode: `node scripts/buat-hash-kode.mjs "kode baru"`, lalu tempel hasilnya ke `HASH_KODE_KELUAR` di `app/www/js/kodekeluar.js`.
+- HP tanpa fitur sematan: siswa menekan "HP saya tidak mendukung kunci" dan guru memasukkan kode rahasia agar bisa lanjut tanpa kunci.
+- Header menampilkan versi server (`server v6-sesi`). Kalau tidak tampil atau berbeda, deployment Apps Script belum diperbarui.
