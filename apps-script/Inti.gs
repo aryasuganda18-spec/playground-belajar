@@ -229,6 +229,35 @@ function buatInti(env) {
 
   aksi.saya = function (pengguna) { return { pengguna: profil(pengguna), konfig: konfigUntuk(pengguna) }; };
 
+  aksi.ringkasan = function (pengguna) {
+    var sk = sekarang();
+    if (pengguna.peran === 'siswa') {
+      var kerja = env.db.baca('pengerjaan').filter(function (x) { return x.siswa === pengguna.id && x.kumpul; }).map(function (x) { return x.tugas_id; });
+      var terbuka = env.db.baca('tugas').filter(function (t) { return t.kelas === pengguna.kelas && Date.parse(t.tutup) > sk && kerja.indexOf(t.id) < 0; });
+      var materiSiswa = env.db.baca('materi').filter(function (m) { return json(m.kelas_j, []).indexOf(pengguna.kelas) >= 0; });
+      return { tugasTerbuka: terbuka.length, materi: materiSiswa.length };
+    }
+    var semuaKuis = env.db.baca('kuis').filter(function (x) { return (pengguna.peran === 'admin' || x.guru === pengguna.id) && x.fase !== 'selesai'; });
+    var aktif = semuaKuis[semuaKuis.length - 1];
+    var info = aktif ? { id: aktif.id, kode: kodeKuis(aktif.kode), fase: aktif.fase, judul: (json(aktif.state_j, {}) || {}).judul || '' } : null;
+    if (pengguna.peran === 'guru') {
+      return {
+        paket: env.db.baca('paket').filter(function (x) { return x.guru === pengguna.id; }).length,
+        tugas: env.db.baca('tugas').filter(function (x) { return x.guru === pengguna.id; }).length,
+        materi: env.db.baca('materi').filter(function (x) { return x.guru === pengguna.id; }).length,
+        kuisAktif: info
+      };
+    }
+    var akun = env.db.baca('pengguna');
+    return {
+      siswa: akun.filter(function (x) { return x.peran === 'siswa'; }).length,
+      guru: akun.filter(function (x) { return x.peran === 'guru'; }).length,
+      kodeAktif: env.db.baca('kode_operator').filter(function (x) { return !x.dipakai_oleh && Number(x.berlaku_sampai) > sk; }).length,
+      aiSiap: !!env.prop('OPENROUTER_KEY'),
+      kuisAktif: info
+    };
+  };
+
   aksi.denyut = function (pengguna, p) {
     env.cache.simpan('ping:' + pengguna.id, sekarang(), 120);
     var kick = env.cache.ambil('kick:' + pengguna.id);
@@ -252,7 +281,7 @@ function buatInti(env) {
       if (!id) return;
       var peran = ['siswa', 'guru', 'admin'].indexOf(b.peran) >= 0 ? b.peran : 'siswa';
       var pin = teksAman(b.pin, 20).trim() || acak(6, '0123456789');
-      var salt = acak(16, 'abcdef0123456789');
+      var salt = acak(1, 'abcdef') + acak(15, 'abcdef0123456789');
       var data = { id: id, nama: teksAman(b.nama, 100) || id, peran: peran, kelas: teksAman(b.kelas, 30), salt: salt, hash: hashPin(salt, pin), aktif: 'true' };
       var ada = env.db.ubah('pengguna', function (x) { return String(x.id).toLowerCase() === id.toLowerCase(); }, data);
       if (!ada) env.db.tambah('pengguna', data);
@@ -270,7 +299,7 @@ function buatInti(env) {
   aksi.penggunaPin = function (pengguna, p) {
     perlu(pengguna, 'admin');
     var pin = teksAman(p.pin, 20).trim() || acak(6, '0123456789');
-    var salt = acak(16, 'abcdef0123456789');
+    var salt = acak(1, 'abcdef') + acak(15, 'abcdef0123456789');
     var n = env.db.ubah('pengguna', function (x) { return x.id === p.id; }, { salt: salt, hash: hashPin(salt, pin) });
     if (!n) throw galat('TIDAK_ADA', 'Akun tidak ditemukan.');
     return { id: p.id, pin: pin };
@@ -394,6 +423,11 @@ function buatInti(env) {
     return env.drive.baca(p.id);
   };
 
+  function kodeKuis(v) {
+    var t = String(v === undefined || v === null ? '' : v).replace(/\D/g, '');
+    return t.length > 0 && t.length < 6 ? ('000000' + t).slice(-6) : t;
+  }
+
   function kunciKuis(k) { return 'kuis:' + k.id; }
 
   function muatKuis(id) {
@@ -483,9 +517,9 @@ function buatInti(env) {
     var soal = json(paket.soal_j, []).filter(function (s) { return s.jenis !== 'uraian'; });
     if (!soal.length) throw galat('SOAL', 'Kuis live butuh soal pilihan ganda atau isian.');
     var durasi = Math.min(300, Math.max(5, parseInt(p.durasi, 10) || 20));
-    var aktif = env.db.baca('kuis').filter(function (x) { return x.fase !== 'selesai'; }).map(function (x) { return x.kode; });
+    var aktif = env.db.baca('kuis').filter(function (x) { return x.fase !== 'selesai'; }).map(function (x) { return kodeKuis(x.kode); });
     var kode;
-    do { kode = acak(6, '0123456789'); } while (aktif.indexOf(kode) >= 0);
+    do { kode = acak(1, '123456789') + acak(5, '0123456789'); } while (aktif.indexOf(kode) >= 0);
     var k = { id: idBaru('kz'), kode: kode, paketId: paket.id, judul: paket.judul, guru: pengguna.id, fase: 'lobi', indeks: -1, durasi: durasi, mulai: 0, soal: soal, peserta: [], skor: {}, beruntun: {}, hasil: null };
     env.db.tambah('kuis', { id: k.id, kode: kode, paket_id: paket.id, guru: pengguna.id, fase: 'lobi', dibuat: new Date(sekarang()).toISOString(), state_j: JSON.stringify(k) });
     simpanKuis(k, false);
@@ -494,9 +528,13 @@ function buatInti(env) {
 
   aksi.kuisGabung = function (pengguna, p) {
     perlu(pengguna, 'siswa');
-    var kode = teksAman(p.kode, 10).replace(/\D/g, '');
-    var baris = env.db.baca('kuis').filter(function (x) { return x.kode === kode && x.fase !== 'selesai'; })[0];
-    if (!baris) throw galat('TIDAK_ADA', 'Kode kuis tidak ditemukan atau sudah selesai.');
+    var mentah = teksAman(p.kode, 10).replace(/\D/g, '');
+    var kode = kodeKuis(mentah);
+    if (mentah.length !== 6) throw galat('TIDAK_ADA', 'Kode kuis terdiri dari 6 angka. Cek lagi angka di layar guru.');
+    var cocok = env.db.baca('kuis').filter(function (x) { return kodeKuis(x.kode) === kode; });
+    var baris = cocok.filter(function (x) { return x.fase !== 'selesai'; })[0];
+    if (!baris && cocok.length) throw galat('SELESAI', 'Kuis dengan kode ini sudah selesai. Minta guru membuat kuis baru.');
+    if (!baris) throw galat('TIDAK_ADA', 'Kode ' + kode + ' belum terdaftar. Pastikan guru sudah menekan tombol Mulai kuis dan angkanya sama persis.');
     return env.kunci(function () {
       var k = muatKuis(baris.id);
       if (k.fase === 'selesai') throw galat('TIDAK_ADA', 'Kuis sudah selesai.');
@@ -884,7 +922,7 @@ function buatInti(env) {
     var hasil = [];
     for (var i = 0; i < jumlah; i++) {
       var kode = acak(8, ALFABET_KODE);
-      var salt = acak(12, 'abcdef0123456789');
+      var salt = acak(1, 'abcdef') + acak(11, 'abcdef0123456789');
       var id = idBaru('kd');
       env.db.tambah('kode_operator', { id: id, salt: salt, hash: Kripto.hashIterasi(salt + ':' + kode, ITERASI_KODE), iterasi: ITERASI_KODE, berlaku_sampai: berlaku, dipakai_oleh: '', dipakai_pada: '', dibuat_oleh: pengguna.id });
       hasil.push({ id: id, kode: kode });
@@ -941,7 +979,7 @@ function buatInti(env) {
     var ada = env.db.baca('pengguna').some(function (x) { return x.peran === 'admin'; });
     if (!ada) {
       var pin = acak(8, '23456789');
-      var salt = acak(16, 'abcdef0123456789');
+      var salt = acak(1, 'abcdef') + acak(15, 'abcdef0123456789');
       env.db.tambah('pengguna', { id: 'admin', nama: 'Operator Sekolah', peran: 'admin', kelas: '', salt: salt, hash: hashPin(salt, pin), aktif: 'true' });
       hasil.admin = { id: 'admin', pin: pin };
     }

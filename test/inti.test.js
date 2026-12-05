@@ -261,3 +261,23 @@ test('AI: batas per menit', async () => {
   await k.api('aiBuatSoal', k.guru, { topik: 'x' });
   assert.equal((await k.api('aiBuatSoal', k.guru, { topik: 'x' })).kode, 'AI_SIBUK');
 });
+
+test('ringkasan per peran dan pesan galat gabung kuis', async () => {
+  const k = await siapkanKelas();
+  const paket = (await k.api('paketSimpan', k.guru, { judul: 'P', soal: soalContoh })).data.id;
+  const kuis = (await k.api('kuisBuat', k.guru, { paketId: paket })).data;
+  assert.match(kuis.kode, /^[1-9]\d{5}$/);
+  const g = (await k.api('ringkasan', k.guru)).data;
+  assert.equal(g.paket, 1);
+  assert.equal(g.kuisAktif.kode, kuis.kode);
+  const a = (await k.api('ringkasan', k.admin.token)).data;
+  assert.equal(a.siswa, 3);
+  assert.equal(a.guru, 1);
+  assert.equal((await k.api('ringkasan', k.ani)).ok, true);
+  const pendek = await k.api('kuisGabung', k.ani, { kode: '12' });
+  assert.equal(pendek.kode, 'TIDAK_ADA');
+  assert.match(pendek.galat, /6 angka/);
+  const salah = await k.api('kuisGabung', k.ani, { kode: kuis.kode === '999999' ? '111111' : '999999' });
+  assert.match(salah.galat, /belum terdaftar/);
+  assert.equal((await k.api('kuisGabung', k.ani, { kode: ` ${kuis.kode} ` })).ok, true);
+});

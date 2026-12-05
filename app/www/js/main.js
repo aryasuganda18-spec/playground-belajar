@@ -5,6 +5,8 @@ import { mulaiSiswa } from './siswa.js';
 import { mulaiGuru } from './guru.js';
 import { mulaiAdmin } from './admin.js';
 import { selesaiKunci, kirimKodeTertunda } from './kunci.js';
+import { ikon } from './ikon.js';
+import { bukaBantuan } from './bantuan.js';
 
 const app = document.getElementById('app');
 
@@ -13,7 +15,6 @@ export function keluar() {
   sesi.hapus();
   localStorage.removeItem('kuisAktif');
   mulai();
-setInterval(kirimKodeTertunda, 15000);
 }
 
 async function mulai() {
@@ -32,7 +33,9 @@ async function mulai() {
   ganti(app,
     el('header', { kelas: 'kepala' },
       el('div', { kelas: 'merek' }, el('b', {}, 'Playground Belajar'), el('span', {}, `${konfig?.sekolah || ''}`)),
-      el('div', { kelas: 'baris' }, el('span', { kelas: 'redup kecil' }, `${pengguna.nama}${pengguna.kelas ? ' · ' + pengguna.kelas : ''}`), el('button', { kelas: 'tombol sekunder kecil', onclick: keluar }, 'Keluar'))),
+      el('div', { kelas: 'baris' }, el('span', { kelas: 'redup kecil nama' }, `${pengguna.nama}${pengguna.kelas ? ' · ' + pengguna.kelas : ''}`),
+        el('button', { kelas: 'ikon-tombol', onclick: () => bukaBantuan(pengguna.peran), 'aria-label': 'Bantuan' }, ikon('bantuan')),
+        el('button', { kelas: 'tombol sekunder kecil', onclick: keluar }, 'Keluar'))),
     isi);
   const ctx = { pengguna, konfig, keluar };
   if (pengguna.peran === 'siswa') mulaiSiswa(isi, ctx);

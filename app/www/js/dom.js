@@ -1,3 +1,5 @@
+import { ikon } from './ikon.js';
+
 export function el(tag, atribut = {}, ...anak) {
   const node = document.createElement(tag);
   for (const [nama, nilai] of Object.entries(atribut)) {
@@ -77,18 +79,35 @@ export function modal(judul, isi, tombol = []) {
 }
 
 export function buatTab(wadah, daftar, awal) {
-  const bar = el('nav', { kelas: 'tab' });
+  const bar = el('nav', { kelas: 'navbawah', 'aria-label': 'Menu utama' });
   const isi = el('div', { kelas: 'isi-tab' });
+  const kunciSimpan = 'tabAktif:' + wadah.dataset.peran;
+  let nomor = 0;
   const pilih = (t) => {
-    [...bar.children].forEach((b) => b.classList.toggle('aktif', b.dataset.id === t.id));
-    localStorage.setItem('tabAktif:' + wadah.dataset.peran, t.id);
+    const saya = ++nomor;
+    [...bar.children].forEach((b) => {
+      const aktif = b.dataset.id === t.id;
+      b.classList.toggle('aktif', aktif);
+      b.setAttribute('aria-current', aktif ? 'page' : 'false');
+    });
+    localStorage.setItem(kunciSimpan, t.id);
     ganti(isi, el('p', { kelas: 'redup' }, 'Memuat...'));
-    Promise.resolve(t.render(isi)).catch((g) => ganti(isi, el('p', { kelas: 'galat' }, g.message)));
+    Promise.resolve(t.render(isi)).catch((g) => { if (saya === nomor) ganti(isi, el('div', { kelas: 'kosong' }, el('p', { kelas: 'galat' }, g.message), el('button', { kelas: 'tombol sekunder', onclick: () => pilih(t) }, 'Coba lagi'))); });
   };
-  daftar.forEach((t) => bar.append(el('button', { 'data-id': t.id, onclick: () => pilih(t) }, t.label)));
-  ganti(wadah, bar, isi);
-  const simpan = localStorage.getItem('tabAktif:' + wadah.dataset.peran);
+  daftar.forEach((t) => bar.append(el('button', { 'data-id': t.id, onclick: () => pilih(t) }, ikon(t.ikon || t.id), el('span', {}, t.label))));
+  ganti(wadah, isi, bar);
+  const pindah = (id) => { const t = daftar.find((x) => x.id === id); if (t) pilih(t); };
+  const simpan = localStorage.getItem(kunciSimpan);
   pilih(daftar.find((t) => t.id === (awal || simpan)) || daftar[0]);
+  return { pindah };
+}
+
+export function kosong(judul, keterangan, tombol) {
+  return el('div', { kelas: 'kosong' }, el('b', {}, judul), keterangan ? el('p', { kelas: 'redup' }, keterangan) : null, tombol || null);
+}
+
+export function langkah(daftar) {
+  return el('ol', { kelas: 'langkah' }, daftar.map((t) => el('li', {}, t)));
 }
 
 export function kartu(judul, ...isi) {

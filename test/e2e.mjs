@@ -26,6 +26,7 @@ async function halaman(nama, lebar = 400) {
   await p.setViewport({ width: lebar, height: 800, deviceScaleFactor: 1 });
   p.on('pageerror', (e) => { console.log(`[${nama}] pageerror`, e.message); throw e; });
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.log(`[${nama}] console.error`, m.text()); });
+  p.on('dialog', (d) => d.accept());
   await p.goto(dasar + '/');
   await p.evaluate((u) => { localStorage.setItem('urlServer', u + '/api'); localStorage.setItem('denyutMs', '1000'); }, dasar);
   await p.reload();
@@ -47,7 +48,7 @@ async function masuk(p, id, pin) {
 try {
   const guru = await halaman('guru', 900);
   await masuk(guru, 'guru1', '111111');
-  await klikTeks(guru, 'Paket Soal', 'nav button');
+  await klikTeks(guru, 'Soal', 'nav button');
   await klikTeks(guru, 'Paket baru');
   await guru.type('input[placeholder="Judul paket"]', 'Uji Live');
   const areas = await guru.$$('textarea[placeholder="Teks soal"]');
@@ -70,9 +71,9 @@ try {
   await teksAda(guru, 'Uji Live');
   cek('guru membuat paket lewat UI', true);
 
-  await klikTeks(guru, 'Kuis Live', 'nav button');
+  await klikTeks(guru, 'Kuis', 'nav button');
   await guru.waitForSelector('select');
-  await klikTeks(guru, 'Buat kuis');
+  await klikTeks(guru, 'Mulai kuis');
   await guru.waitForSelector('.kode-besar');
   const kode = await guru.$eval('.kode-besar', (e) => e.innerText);
   cek('kode kuis 6 angka', /^\d{6}$/.test(kode));
@@ -82,14 +83,14 @@ try {
   await masuk(ani, '1001', '222222');
   await masuk(budi, '1002', '333333');
   for (const p of [ani, budi]) {
-    await p.type('input[placeholder="6 angka"]', kode);
-    await klikTeks(p, 'Gabung');
+    await p.waitForSelector('.kode-input');
+    await p.type('.kode-input', kode);
     await teksAda(p, 'Kamu sudah masuk');
   }
   cek('dua siswa bergabung ke lobi', true);
   await teksAda(guru, 'Budi');
   await ani.screenshot({ path: '/tmp/e2e/ani-lobi.png' });
-  await klikTeks(guru, 'Mulai kuis');
+  await klikTeks(guru, 'Mulai kuis (2 siswa)');
 
   await ani.waitForSelector('.opsi');
   await budi.waitForSelector('.opsi');
@@ -135,8 +136,8 @@ try {
   await klikTeks(guru, 'Selesaikan kuis');
   await teksAda(ani, 'Kuis selesai');
   await ani.screenshot({ path: '/tmp/e2e/ani-selesai.png' });
-  await klikTeks(ani, 'Selesai dan buka kunci');
-  await teksAda(ani, 'Gabung kuis live');
+  await klikTeks(ani, 'Selesai');
+  await teksAda(ani, 'Ikut kuis live');
   cek('kunci terbuka setelah kuis selesai', !(await ani.evaluate(() => document.getElementById('penutup').innerHTML.length)));
 
   const paketId = sistem.env.tabel.paket[0].id;
@@ -159,6 +160,8 @@ try {
   await klikTeks(ani, 'Ya');
   await teksAda(ani, 'Nilai kamu: 100');
   cek('tugas mandiri dinilai otomatis', true);
+  await ani.reload(); await teksAda(ani, 'Ikut kuis live'); await ani.screenshot({ path: '/tmp/e2e/ani-beranda.png' });
+  await klikTeks(guru, 'Beranda', 'nav button'); await teksAda(guru, 'Mau ngapain'); await guru.screenshot({ path: '/tmp/e2e/guru-beranda.png' });
 
   const ai = await guru.evaluate(() => 1);
   console.log(`\nSemua ${lulus} pemeriksaan lulus.`);

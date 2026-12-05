@@ -121,3 +121,39 @@ export function selesaiKunci() {
   sembunyi();
   plugin()?.selesai?.().catch?.(() => {});
 }
+
+const statusKunci = async () => {
+  try { return !!(await plugin().status()).terkunci; } catch { return false; }
+};
+
+function tampilWajibKunci(cobaLagi, pesanGalat) {
+  const w = penutup();
+  w.hidden = false;
+  ganti(w, el('div', { kelas: 'kartu penutup-isi' },
+    el('h2', {}, 'Aplikasi harus terkunci'),
+    el('p', {}, 'Fitur belajar hanya bisa dipakai saat aplikasi terkunci di layar. Tekan tombol di bawah, lalu setujui permintaan Android ("Sematkan aplikasi" / "Mulai").'),
+    pesanGalat ? el('p', { kelas: 'galat' }, pesanGalat) : null,
+    el('button', { kelas: 'tombol besar', onclick: cobaLagi }, 'Kunci sekarang'),
+    el('button', { kelas: 'tombol-teks', onclick: dialogOperator }, 'Ada masalah? Masukkan kode operator')));
+}
+
+export async function pastikanTerkunci(opsi) {
+  await mulaiKunci(opsi);
+  if (!plugin()) return;
+  let pantau = null;
+  const periksa = async () => {
+    if (await statusKunci()) { if (k && !k.putus) sembunyi(); return true; }
+    tampilWajibKunci(coba, k && 'Kunci belum aktif.');
+    return false;
+  };
+  async function coba() {
+    try { await plugin().mulai(); } catch (g) { tampilWajibKunci(coba, g.message); return; }
+    await new Promise((r) => setTimeout(r, 600));
+    await periksa();
+  }
+  if (!(await periksa())) await new Promise((selesai) => {
+    const t = setInterval(async () => { if (!k) { clearInterval(t); selesai(); } else if (await statusKunci()) { clearInterval(t); sembunyi(); selesai(); } }, 1000);
+  });
+  pantau = setInterval(() => { if (!k) { clearInterval(pantau); return; } if (!k.putus) periksa(); }, 3000);
+  k.pelepas.push(() => clearInterval(pantau));
+}

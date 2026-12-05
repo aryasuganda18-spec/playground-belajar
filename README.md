@@ -84,3 +84,14 @@ node test/mock-server.js               # menjalankan aplikasi lokal tanpa Google
 Status pengujian: logika backend dan antarmuka sudah diuji otomatis. Kode Java (plugin Android) belum bisa dikompilasi di lingkungan pengembangan ini karena tidak ada Android SDK; kompilasi pertamanya terjadi di GitHub Actions. Bila build gagal, salin pesan galat dari log Actions.
 
 Kebutuhan teknis: Capacitor 9 butuh Node 24 dan JDK 21 (sudah diatur di workflow).
+
+## Cara memakai (ringkas)
+
+**Guru:** Soal → buat paket (ketik / impor Excel-Word / AI) → Kuis → pilih paket → Mulai kuis → tulis 6 angka di papan tulis → tekan Mulai setelah siswa muncul. PR: menu Tugas.
+**Siswa:** masuk dengan NIS + PIN → aplikasi meminta kunci layar (setujui) → ketik 6 angka di Beranda (masuk otomatis). Semua fitur, termasuk Peramban, hanya terbuka saat aplikasi terkunci.
+**Admin:** Beranda berisi daftar persiapan (akun, kode operator, kunci AI).
+
+## Memperbarui setelah ada perubahan
+
+1. Apps Script: ganti isi `Code.gs`, `Inti.gs`, `Kripto.gs` dengan versi baru → Deploy → Kelola deployment → ikon pensil → Versi baru → Deploy (URL tetap).
+2. Repo: `git add -A && git commit -m "ui baru" && git push`, lalu jalankan ulang workflow Build APK dan pasang APK baru.

@@ -1,13 +1,12 @@
 import { el, ganti, formatSisa, toast } from './dom.js';
 import { panggil } from './api.js';
-import { mulaiKunci, selesaiKunci } from './kunci.js';
+
 
 const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
 const daftarPeringkat = (isi, saya) => el('ol', { kelas: 'daftar peringkat' }, isi.map((x) => el('li', { kelas: saya && x.u === saya.u ? 'saya' : '' }, x.nama, el('b', {}, x.skor))));
 
 export async function jalankanKuis(wadah, ctx, id, selesai) {
   localStorage.setItem('kuisAktif', id);
-  await mulaiKunci({ ketikaLogoutPaksa: ctx.keluar });
   const layar = el('div', { kelas: 'kuis-layar' });
   ganti(wadah, layar);
   let berhenti = false;
@@ -21,7 +20,6 @@ export async function jalankanKuis(wadah, ctx, id, selesai) {
   function akhiri() {
     berhenti = true;
     clearInterval(pewaktu);
-    selesaiKunci();
     localStorage.removeItem('kuisAktif');
     selesai();
   }
@@ -71,7 +69,7 @@ export async function jalankanKuis(wadah, ctx, id, selesai) {
         el('p', { kelas: 'redup' }, 'Menunggu guru melanjutkan...'));
     } else {
       const h = s.hasil;
-      ganti(layar, judul, el('div', { kelas: 'kartu' }, el('h2', {}, 'Kuis selesai'), h.saya ? el('p', {}, `Kamu peringkat ${h.saya.rank} dengan ${h.saya.skor} poin.`) : null, daftarPeringkat(h.top, h.saya)), el('button', { kelas: 'tombol', onclick: akhiri }, 'Selesai dan buka kunci'));
+      ganti(layar, judul, el('div', { kelas: 'kartu' }, el('h2', {}, 'Kuis selesai'), h.saya ? el('p', {}, `Kamu peringkat ${h.saya.rank} dengan ${h.saya.skor} poin.`) : null, daftarPeringkat(h.top, h.saya)), el('button', { kelas: 'tombol', onclick: akhiri }, 'Selesai'));
     }
   }
 

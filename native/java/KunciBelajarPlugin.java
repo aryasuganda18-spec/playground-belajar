@@ -68,7 +68,13 @@ public class KunciBelajarPlugin extends Plugin {
     public void status(PluginCall call) {
         JSObject hasil = new JSObject();
         hasil.put("pemilikPerangkat", pemilikPerangkat());
-        hasil.put("terkunci", terkunci);
+        boolean nyata = terkunci;
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
+            nyata = am.getLockTaskModeState() != android.app.ActivityManager.LOCK_TASK_MODE_NONE;
+        } catch (Exception ignored) {
+        }
+        hasil.put("terkunci", nyata);
         call.resolve(hasil);
     }
 }

@@ -1,14 +1,32 @@
-import { el, ganti, buatTab, kartu, medan, toast, jalankanForm, modal } from './dom.js';
+import { el, ganti, buatTab, kartu, medan, toast, jalankanForm, modal, langkah } from './dom.js';
+import { bukaBantuan } from './bantuan.js';
+import { ikon } from './ikon.js';
 import { panggil } from './api.js';
 import { muatXlsx, unduhXlsx, unduhCsv } from './impor.js';
 
 export function mulaiAdmin(wadah, ctx) {
-  buatTab(wadah, [
+  let nav;
+  nav = buatTab(wadah, [
+    { id: 'beranda', label: 'Beranda', render: (i) => beranda(i, ctx, (id) => nav.pindah(id)) },
     { id: 'pengguna', label: 'Pengguna', render: tabPengguna },
-    { id: 'kode', label: 'Kode Operator', render: tabKode },
-    { id: 'pengaturan', label: 'Pengaturan', render: tabPengaturan },
+    { id: 'kode', label: 'Kode', ikon: 'kode', render: tabKode },
+    { id: 'pengaturan', label: 'Atur', ikon: 'atur', render: tabPengaturan },
     { id: 'log', label: 'Log', render: tabLog }
   ]);
+}
+
+async function beranda(isi, ctx, pindah) {
+  const r = await panggil('ringkasan');
+  const butir = (selesai, judul, ket, id) => el('li', { kelas: 'cek' + (selesai ? ' selesai' : '') }, el('span', { kelas: 'centang' }, selesai ? ikon('centang', 16) : ''), el('div', {}, el('b', {}, judul), el('div', { kelas: 'redup kecil' }, ket)), el('button', { kelas: 'tombol sekunder kecil', onclick: () => pindah(id) }, selesai ? 'Lihat' : 'Kerjakan'));
+  ganti(isi, el('h1', {}, 'Siap-siap sekolah'),
+    el('section', { kelas: 'kartu' }, el('h2', {}, 'Daftar persiapan'),
+      el('ul', { kelas: 'daftar' },
+        butir(r.guru > 0, 'Akun guru', `${r.guru} guru terdaftar`, 'pengguna'),
+        butir(r.siswa > 0, 'Akun siswa', `${r.siswa} siswa terdaftar`, 'pengguna'),
+        butir(r.kodeAktif > 0, 'Kode operator', `${r.kodeAktif} kode aktif untuk buka kunci perangkat`, 'kode'),
+        butir(r.aiSiap, 'Kunci AI (opsional)', r.aiSiap ? 'AI siap dipakai' : 'Belum diisi. Aplikasi tetap jalan tanpa AI', 'pengaturan'))),
+    r.kuisAktif ? el('section', { kelas: 'kartu sorot' }, el('div', { kelas: 'redup kecil' }, 'Kuis sedang berjalan'), el('div', { kelas: 'kode-kecil' }, r.kuisAktif.kode)) : null,
+    el('button', { kelas: 'tombol-teks', onclick: () => bukaBantuan('admin') }, 'Lihat cara memakai'));
 }
 
 function parseCsv(teks) {

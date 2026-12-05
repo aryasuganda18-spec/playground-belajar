@@ -11,6 +11,7 @@ function lembarData() {
 function buatAdaptorSheets(ss) {
   var memo = {};
   var cache = CacheService.getScriptCache();
+  var BISA_DICACHE = { pengguna: 1, paket: 1, materi: 1, tugas: 1, pengaturan: 1 };
 
   function lembar(nama) {
     var sh = ss.getSheetByName(nama);
@@ -23,31 +24,42 @@ function buatAdaptorSheets(ss) {
     return sh;
   }
 
+  function teks(v) {
+    if (v === null || v === undefined) return '';
+    if (v instanceof Date) return v.toISOString();
+    return typeof v === 'string' ? v : String(v);
+  }
+
   function ubahKeObjek(kolom, nilai) {
     var o = {};
-    for (var i = 0; i < kolom.length; i++) o[kolom[i]] = nilai[i];
+    for (var i = 0; i < kolom.length; i++) o[kolom[i]] = teks(nilai[i]);
     return o;
   }
+
+  function versi(nama) { return cache.get('v:' + nama) || '0'; }
 
   function baca(nama) {
     if (memo[nama]) return memo[nama];
     var kolom = SKEMA[nama];
-    var dariCache = cache.get('tbl:' + nama);
-    if (dariCache) {
-      memo[nama] = JSON.parse(dariCache);
-      return memo[nama];
+    var v = versi(nama);
+    if (BISA_DICACHE[nama]) {
+      var dariCache = cache.get('tbl:' + nama);
+      if (dariCache) {
+        var isi = JSON.parse(dariCache);
+        if (isi.v === v) { memo[nama] = isi.baris; return isi.baris; }
+      }
     }
     var sh = lembar(nama);
     var n = sh.getLastRow() - 1;
     var baris = n > 0 ? sh.getRange(2, 1, n, kolom.length).getValues().map(function (r) { return ubahKeObjek(kolom, r); }) : [];
     memo[nama] = baris;
-    try { cache.put('tbl:' + nama, JSON.stringify(baris), 30); } catch (e) {}
+    if (BISA_DICACHE[nama]) { try { cache.put('tbl:' + nama, JSON.stringify({ v: v, baris: baris }), 30); } catch (e) {} }
     return baris;
   }
 
   function basi(nama) {
     delete memo[nama];
-    cache.remove('tbl:' + nama);
+    cache.put('v:' + nama, String(Date.now()) + Math.random().toString(36).slice(2, 6), 21600);
   }
 
   function keBaris(kolom, o) {

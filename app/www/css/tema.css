@@ -11,7 +11,7 @@ h1 { font-size: 1.5rem; } h2 { font-size: 1.25rem; } h3 { font-size: 1.05rem; }
 p { margin: .25rem 0 .75rem; }
 .redup { color: var(--redup); } .galat { color: var(--bahaya); } .sukses { color: var(--aksen); }
 .kecil { font-size: .85rem; }
-#app { max-width: 960px; margin: 0 auto; padding: 0 1rem 5rem; }
+#app { max-width: 960px; margin: 0 auto; padding: 0 1rem 6rem; }
 .kepala { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .9rem 0; border-bottom: 1px solid var(--garis); position: sticky; top: 0; background: var(--latar); z-index: 5; }
 .merek { display: flex; flex-direction: column; } .merek b { font-size: 1.05rem; } .merek span { color: var(--redup); font-size: .8rem; }
 .tab { display: flex; gap: .4rem; overflow-x: auto; padding: .75rem 0; scrollbar-width: none; }
@@ -64,3 +64,25 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .soal-editor { border: 1px solid var(--garis); border-radius: 12px; padding: .75rem; margin-bottom: .75rem; }
 details > summary { cursor: pointer; color: var(--aksen); min-height: 40px; display: flex; align-items: center; }
 input[type=radio], input[type=checkbox] { accent-color: var(--aksen); }
+
+.nama { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ikon-tombol { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: var(--redup); border-radius: 12px; cursor: pointer; }
+.isi-tab { padding-top: 1rem; }
+.navbawah { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; justify-content: center; gap: 0; background: var(--permukaan); border-top: 1px solid var(--garis); padding: .25rem .25rem calc(.25rem + env(safe-area-inset-bottom)); }
+.navbawah button { flex: 1; max-width: 140px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: none; border: 0; color: var(--redup); font: inherit; font-size: .75rem; border-radius: 12px; cursor: pointer; }
+.navbawah button.aktif { color: var(--aksen); background: var(--permukaan2); font-weight: 600; }
+.kartu.sorot { border-color: var(--aksen); background: linear-gradient(180deg, #12372a, var(--permukaan)); }
+.aksi-besar { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.aksi { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; min-height: 112px; padding: .9rem; text-align: left; background: var(--permukaan2); border: 1px solid var(--garis); border-radius: var(--radius); color: var(--teks); font: inherit; cursor: pointer; }
+.aksi-ikon { color: var(--aksen); margin-bottom: .2rem; }
+.tombol.besar { width: 100%; min-height: 56px; font-size: 1.1rem; }
+.kode-input { font: 700 2.4rem/1 ui-monospace, monospace; letter-spacing: .3em; text-align: center; min-height: 72px; margin-bottom: .75rem; }
+.kode-kecil { font: 700 2rem/1 ui-monospace, monospace; letter-spacing: .2em; color: var(--emas); margin: .25rem 0 .75rem; }
+.kosong { text-align: center; padding: 1.25rem .5rem; } .kosong .tombol { margin-top: .5rem; }
+.langkah { margin: .75rem 0; padding-left: 1.4rem; color: var(--redup); } .langkah li { margin-bottom: .35rem; }
+.kembali { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px; background: none; border: 0; color: var(--aksen); font: inherit; cursor: pointer; padding: 0; }
+.bantuan section { margin-bottom: 1rem; }
+.cek { align-items: center; } .cek > div { flex: 1; }
+.centang { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--garis); display: grid; place-items: center; flex: none; }
+.cek.selesai .centang { background: var(--aksen); border-color: var(--aksen); color: var(--aksen-teks); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
