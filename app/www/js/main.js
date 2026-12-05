@@ -1,0 +1,45 @@
+import { el, ganti, toast } from './dom.js';
+import { panggil, sesi } from './api.js';
+import { tampilMasuk } from './masuk.js';
+import { mulaiSiswa } from './siswa.js';
+import { mulaiGuru } from './guru.js';
+import { mulaiAdmin } from './admin.js';
+import { selesaiKunci, kirimKodeTertunda } from './kunci.js';
+
+const app = document.getElementById('app');
+
+export function keluar() {
+  selesaiKunci();
+  sesi.hapus();
+  localStorage.removeItem('kuisAktif');
+  mulai();
+setInterval(kirimKodeTertunda, 15000);
+}
+
+async function mulai() {
+  const s = sesi.ambil();
+  if (!s) { tampilMasuk(app, mulai); return; }
+  let konteks = s;
+  try {
+    konteks = { ...s, ...(await panggil('saya')) };
+    sesi.simpan({ token: s.token, ...konteks });
+  } catch (g) {
+    if (!sesi.ambil()) return;
+    toast(g.jaringan ? 'Offline: memakai data tersimpan.' : g.message, 'galat');
+  }
+  const { pengguna, konfig } = konteks;
+  const isi = el('main', { 'data-peran': pengguna.peran });
+  ganti(app,
+    el('header', { kelas: 'kepala' },
+      el('div', { kelas: 'merek' }, el('b', {}, 'Playground Belajar'), el('span', {}, `${konfig?.sekolah || ''}`)),
+      el('div', { kelas: 'baris' }, el('span', { kelas: 'redup kecil' }, `${pengguna.nama}${pengguna.kelas ? ' · ' + pengguna.kelas : ''}`), el('button', { kelas: 'tombol sekunder kecil', onclick: keluar }, 'Keluar'))),
+    isi);
+  const ctx = { pengguna, konfig, keluar };
+  if (pengguna.peran === 'siswa') mulaiSiswa(isi, ctx);
+  else if (pengguna.peran === 'guru') mulaiGuru(isi, ctx);
+  else mulaiAdmin(isi, ctx);
+}
+
+window.addEventListener('sesi-habis', () => { toast('Sesi berakhir, silakan masuk lagi.', 'galat'); selesaiKunci(); mulai(); });
+mulai();
+setInterval(kirimKodeTertunda, 15000);
