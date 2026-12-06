@@ -1,4 +1,5 @@
 import { API_URL } from './konfig.js';
+import { dipindah, jalankan, keluarSupabase } from './api-supabase.js';
 
 export class GalatApi extends Error {
   constructor(kode, pesan, jaringan = false) {
@@ -13,12 +14,19 @@ export const sesi = {
     try { return JSON.parse(localStorage.getItem('sesi')); } catch { return null; }
   },
   simpan(s) { localStorage.setItem('sesi', JSON.stringify(s)); },
-  hapus() { localStorage.removeItem('sesi'); }
+  hapus() { localStorage.removeItem('sesi'); keluarSupabase(); }
 };
 
 export const alamatServer = () => localStorage.getItem('urlServer') || (API_URL.startsWith('http') ? API_URL : '');
 
 export async function panggil(aksi, data = {}, { batas = 25000, token } = {}) {
+  if (dipindah(aksi)) {
+    try { return await jalankan(aksi, data); } catch (e) {
+      if (e.kode === 'TOKEN') { sesi.hapus(); window.dispatchEvent(new Event('sesi-habis')); }
+      if (e.kode === 'SESI_TUTUP') window.dispatchEvent(new Event('sesi-tutup'));
+      throw e;
+    }
+  }
   const url = alamatServer();
   if (!url) throw new GalatApi('KONFIG', 'Alamat server belum diatur.');
   const kontrol = new AbortController();
