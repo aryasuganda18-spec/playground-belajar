@@ -1,6 +1,6 @@
 import { el, ganti, kartu, medan, toast, jalankanForm, tanggalJam } from './dom.js';
 import { panggil } from './api.js';
-import { unduhXlsx, unduhCsv } from './impor.js';
+import { eksporDialog } from './ekspor.js';
 
 const lokal = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const labelStatus = { belum: 'Belum', berjalan: 'Mengerjakan', selesai: 'Selesai', perlu_dinilai: 'Perlu dinilai' };
@@ -47,7 +47,7 @@ async function hasil(isi, ctx, id) {
 
   ganti(isi, kartu(h.tugas.judul,
     el('div', { kelas: 'baris', style: 'margin-bottom:1rem' }, el('button', { kelas: 'tombol sekunder', onclick: () => tabTugas(isi, ctx) }, 'Kembali'),
-      el('button', { kelas: 'tombol', onclick: () => unduhXlsx(`nilai-${h.tugas.judul}.xlsx`, aoa()) }, 'Ekspor Excel'), el('button', { kelas: 'tombol sekunder', onclick: () => unduhCsv(`nilai-${h.tugas.judul}.csv`, aoa()) }, 'Ekspor CSV')),
+      el('button', { type: 'button', kelas: 'tombol', onclick: () => eksporDialog(`nilai-${h.tugas.judul}`, aoa()) }, 'Ekspor nilai')),
     el('div', { kelas: 'tabel-gulung' }, el('table', { kelas: 'tabel' }, el('thead', {}, el('tr', {}, ['Nama', 'Status', 'Nilai'].map((t) => el('th', {}, t)))),
       el('tbody', {}, h.baris.map((b) => el('tr', {}, el('td', {}, b.nama, penilaian(b)), el('td', {}, labelStatus[b.status]), el('td', {}, b.nilai ?? '-')))))),
     ));

@@ -1,6 +1,6 @@
 import { el, ganti, kartu, medan, formatSisa, toast, jalankanForm, kosong, langkah } from './dom.js';
 import { panggil } from './api.js';
-import { unduhXlsx } from './impor.js';
+import { eksporDialog } from './ekspor.js';
 
 const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -24,7 +24,7 @@ export async function tabKuis(isi, ctx, pindah) {
 
 async function ekspor(id) {
   const h = await panggil('kuisHasil', { id });
-  await unduhXlsx(`nilai-${h.judul}.xlsx`, [['Peringkat', 'Nama', 'Skor'], ...h.peringkat.map((x) => [x.rank, x.nama, x.skor])]);
+  eksporDialog(`nilai-${h.judul}`, [['Peringkat', 'Nama', 'Skor'], ...h.peringkat.map((x) => [x.rank, x.nama, x.skor])]);
 }
 
 async function tuanRumah(isi, ctx, id) {

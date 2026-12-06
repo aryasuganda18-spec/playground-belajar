@@ -7,11 +7,11 @@ const kosong = (jenis = 'pg') => ({ jenis, teks: '', opsi: ['', '', '', ''], kun
 export async function tabPaket(isi, ctx) {
   const { paket } = await panggil('paketDaftar');
   ganti(isi, kartu('Paket soal',
-    el('button', { kelas: 'tombol', onclick: () => editor(isi, ctx, null) }, 'Paket baru'),
+    el('button', { type: 'button', kelas: 'tombol', onclick: () => editor(isi, ctx, null) }, 'Paket baru'),
     paket.length ? el('ul', { kelas: 'daftar', style: 'margin-top:1rem' }, paket.map((p) => el('li', {}, el('div', {}, el('b', {}, p.judul), el('div', { kelas: 'redup kecil' }, `${p.mapel || '-'} · ${p.jumlah} soal`)),
       el('div', { kelas: 'baris' },
-        el('button', { kelas: 'tombol sekunder kecil', onclick: () => editor(isi, ctx, p.id) }, 'Ubah'),
-        el('button', { kelas: 'tombol bahaya kecil', onclick: async () => { if (await tanya(`Hapus paket "${p.judul}"?`)) { await panggil('paketHapus', { id: p.id }); tabPaket(isi, ctx); } } }, 'Hapus'))))) : el('p', { kelas: 'redup' }, 'Belum ada paket soal.')));
+        el('button', { type: 'button', kelas: 'tombol sekunder kecil', onclick: () => editor(isi, ctx, p.id) }, 'Ubah'),
+        el('button', { type: 'button', kelas: 'tombol bahaya kecil', onclick: async () => { if (await tanya(`Hapus paket "${p.judul}"?`)) { await panggil('paketHapus', { id: p.id }); tabPaket(isi, ctx); } } }, 'Hapus'))))) : el('p', { kelas: 'redup' }, 'Belum ada paket soal.')));
 }
 
 async function editor(isi, ctx, id) {
@@ -36,7 +36,7 @@ async function editor(isi, ctx, id) {
       kunci = el('div', {}, s.opsi.map((o, j) => el('div', { kelas: 'baris', style: 'margin-bottom:.4rem' },
         el('input', { type: 'radio', name: 'k' + i, checked: s.kunci === j, style: 'width:auto;min-height:0', onchange: () => { s.kunci = j; } }),
         el('div', { style: 'flex:1' }, el('input', { value: o, placeholder: `Opsi ${'ABCDEF'[j]}`, oninput: (e) => { s.opsi[j] = e.target.value; } })))),
-      s.opsi.length < 6 ? el('button', { kelas: 'tombol-teks', onclick: () => { s.opsi.push(''); gambarSoal(); } }, '+ opsi') : null,
+      s.opsi.length < 6 ? el('button', { type: 'button', kelas: 'tombol-teks', onclick: () => { s.opsi.push(''); gambarSoal(); } }, '+ opsi') : null,
       el('p', { kelas: 'redup kecil' }, 'Pilih bulatan di samping opsi yang benar.'));
     } else if (s.jenis === 'isian') {
       kunci = medan('Jawaban yang diterima (pisahkan dengan |)', el('input', { value: [].concat(s.kunci).join('|'), oninput: (e) => { s.kunci = e.target.value.split('|'); } }));
@@ -45,7 +45,7 @@ async function editor(isi, ctx, id) {
     }
     return el('div', { kelas: 'soal-editor' },
       el('div', { kelas: 'baris spasi' }, el('b', {}, `Soal ${i + 1}`), el('div', { kelas: 'baris' }, jenis,
-        el('button', { kelas: 'tombol-teks', onclick: () => { soal.splice(i, 1); gambarSoal(); } }, 'Hapus'))),
+        el('button', { type: 'button', kelas: 'tombol-teks', onclick: () => { soal.splice(i, 1); gambarSoal(); } }, 'Hapus'))),
       teks, kunci,
       el('div', { kelas: 'baris' }, medan('Bobot', el('input', { type: 'number', min: 1, max: 10, value: s.bobot, style: 'width:90px', oninput: (e) => { s.bobot = Number(e.target.value) || 1; } })),
         el('div', { style: 'flex:1' }, medan('Pembahasan (opsional)', el('input', { value: s.pembahasan || '', oninput: (e) => { s.pembahasan = e.target.value; } })))));
@@ -62,7 +62,7 @@ async function editor(isi, ctx, id) {
     berkas.value = '';
   } });
 
-  const simpan = el('button', { kelas: 'tombol', onclick: () => jalankanForm(simpan, pesan, async () => {
+  const simpan = el('button', { type: 'button', kelas: 'tombol', onclick: () => jalankanForm(simpan, pesan, async () => {
     await panggil('paketSimpan', { id, judul: tJudul.value, mapel: tMapel.value, soal });
     toast('Paket tersimpan.', 'sukses');
     tabPaket(isi, ctx);
@@ -72,12 +72,12 @@ async function editor(isi, ctx, id) {
   ganti(isi, kartu(id ? 'Ubah paket' : 'Paket baru',
     medan('Judul', tJudul), medan('Mata pelajaran', tMapel),
     el('div', { kelas: 'baris', style: 'margin-bottom:1rem' },
-      el('button', { kelas: 'tombol sekunder', onclick: () => { soal.push(kosong()); gambarSoal(); } }, '+ Soal'),
-      el('button', { kelas: 'tombol sekunder', onclick: () => berkas.click() }, 'Impor Excel / Word'),
-      el('button', { kelas: 'tombol-teks', onclick: () => templatSoalXlsx() }, 'Unduh templat Excel'),
-      el('button', { kelas: 'tombol sekunder', onclick: () => dialogAi(ctx, (baru) => { soal = soal.filter((s) => s.teks.trim()).concat(baru); gambarSoal(); }) }, 'Buat dengan AI'), berkas),
+      el('button', { type: 'button', kelas: 'tombol sekunder', onclick: () => { soal.push(kosong()); gambarSoal(); } }, '+ Soal'),
+      el('button', { type: 'button', kelas: 'tombol sekunder', onclick: () => berkas.click() }, 'Impor Excel / Word'),
+      el('button', { type: 'button', kelas: 'tombol-teks', onclick: () => templatSoalXlsx() }, 'Unduh templat Excel'),
+      el('button', { type: 'button', kelas: 'tombol sekunder', onclick: () => dialogAi(ctx, (baru) => { soal = soal.filter((s) => s.teks.trim()).concat(baru); gambarSoal(); }) }, 'Buat dengan AI'), berkas),
     daftar, pesan,
-    el('div', { kelas: 'baris' }, simpan, el('button', { kelas: 'tombol sekunder', onclick: () => tabPaket(isi, ctx) }, 'Batal'))));
+    el('div', { kelas: 'baris' }, simpan, el('button', { type: 'button', kelas: 'tombol sekunder', onclick: () => tabPaket(isi, ctx) }, 'Batal'))));
 }
 
 function dialogAi(ctx, tambah) {
@@ -89,13 +89,13 @@ function dialogAi(ctx, tambah) {
   const sumberWadah = el('div', {});
   const terpilih = new Map();
   const pesan = el('p', { kelas: 'galat' });
-  const cari = el('button', { kelas: 'tombol sekunder', onclick: () => jalankanForm(cari, pesan, async () => {
+  const cari = el('button', { type: 'button', kelas: 'tombol sekunder', onclick: () => jalankanForm(cari, pesan, async () => {
     const { sumber } = await panggil('aiCariSumber', { q: topik.value }, { batas: 30000 });
     terpilih.clear();
     ganti(sumberWadah, sumber.length ? el('ul', { kelas: 'daftar' }, sumber.map((s) => el('li', {}, el('label', { kelas: 'baris' }, el('input', { type: 'checkbox', style: 'width:auto;min-height:0', onchange: (e) => (e.target.checked ? terpilih.set(s.judul, s.ekstrak) : terpilih.delete(s.judul)) }),
       el('span', {}, el('b', {}, s.judul), el('div', { kelas: 'redup kecil' }, s.ekstrak.slice(0, 140) + '...'), el('a', { href: s.url, target: '_blank', rel: 'noopener' }, 'Sumber'))))) ) : el('p', { kelas: 'redup' }, 'Tidak ada sumber ditemukan.'));
   }) }, 'Cari sumber (Wikipedia)');
-  const buat = el('button', { kelas: 'tombol', onclick: () => jalankanForm(buat, pesan, async () => {
+  const buat = el('button', { type: 'button', kelas: 'tombol', onclick: () => jalankanForm(buat, pesan, async () => {
     const sumber = [...terpilih.entries()].map(([j, e]) => `${j}: ${e}`).join('\n\n');
     const h = await panggil('aiBuatSoal', { topik: topik.value, jumlah: Number(jumlah.value), tingkat: tingkat.value, jenis: Object.keys(jenis).filter((j) => jenis[j]), sumber }, { batas: 90000 });
     tambah(h.soal);

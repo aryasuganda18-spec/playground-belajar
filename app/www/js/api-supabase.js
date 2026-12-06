@@ -49,6 +49,22 @@ async function rpc(fn, args = {}) {
   }
 }
 
+async function edge(a, p, publik = false) {
+  const t = publik ? null : await token();
+  let r;
+  try {
+    r = await fetch(SUPABASE_URL + '/functions/v1/gerbang', {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(t ? { Authorization: 'Bearer ' + t } : {}) },
+      body: JSON.stringify({ a, p })
+    });
+  } catch { throw new GalatApi('JARINGAN', 'Tidak bisa terhubung ke server.', true); }
+  let j = null;
+  try { j = await r.json(); } catch { /* badan kosong */ }
+  if (!r.ok) throw new GalatApi((j && j.kode) || 'SERVER', (j && j.galat) || 'Terjadi galat di server.');
+  return j;
+}
+
 async function ambil(path) { return req('/rest/v1/' + path, { metode: 'GET', token: await token() }); }
 
 async function profilDanKonfig() {
@@ -59,6 +75,7 @@ async function profilDanKonfig() {
   const k = (c && c.nilai) || {};
   const sesi = await rpc('sesi_status');
   const siswa = p.peran === 'siswa';
+  if (k.kodeKeluarHash) localStorage.setItem('kodeKeluarHash', k.kodeKeluarHash); else localStorage.removeItem('kodeKeluarHash');
   return {
     pengguna: { id: p.nis, nama: p.nama, peran: p.peran, kelas: p.kelas },
     konfig: {
@@ -85,11 +102,11 @@ const PETA = {
   },
   saya: () => profilDanKonfig(),
   sesiStatus: () => rpc('sesi_status'),
-  sesiBuka: (d) => rpc('sesi_buka', { p_jam: d.jam }),
-  sesiTutup: () => rpc('sesi_tutup'),
+  sesiBuka: (d) => rpc('sesi_buka', { p_jam: d.jam, p_kelas: d.kelas ?? null }),
+  sesiTutup: (d) => rpc('sesi_tutup', { p_kelas: d.kelas ?? null }),
   denyut: (d) => rpc('denyut', { p_terkunci: d && d.terkunci === false ? false : true }),
   laporLepas: (d) => rpc('lapor_lepas', { p_ket: d && d.ket }),
-  keluarkan: (d) => rpc('keluarkan', { p_nis: d.id || d.u }),
+  keluarkan: (d) => rpc('keluarkan', { p_nis: d.siswa || d.id || d.u }),
   paketSimpan: (d) => rpc('paket_simpan', { p: d }),
   paketDaftar: () => rpc('paket_daftar'),
   paketAmbil: (d) => rpc('paket_ambil', id(d)),
@@ -109,7 +126,6 @@ const PETA = {
   penggunaDaftar: () => rpc('pengguna_daftar'),
   pengaturanAmbil: () => rpc('pengaturan_ambil'),
   pengaturanSimpan: (d) => rpc('pengaturan_simpan', { p_nilai: d.nilai }),
-  logDaftar: () => rpc('log_daftar'),
   materiSimpan: (d) => rpc('materi_simpan', { p: d }),
   materiDaftar: () => rpc('materi_daftar'),
   materiHapus: (d) => rpc('materi_hapus', id(d)),
@@ -120,15 +136,37 @@ const PETA = {
   tugasKumpul: (d) => rpc('tugas_kumpul', { ...id(d), p_jawab: d.jawab || {} }),
   tugasHasil: (d) => rpc('tugas_hasil', id(d)),
   tugasNilai: (d) => rpc('tugas_nilai', { p_pengerjaan: d.pengerjaanId, p_soal: d.soalId, p_skor: d.skor }),
-  // Kode operator sekali pakai belum dipindah: tanpa tiket, hanya kode rahasia sekolah (kodekeluar.js) yang berlaku.
-  kodeTiket: async () => ({ tiket: [] }),
-  kodePakai: async () => ({ ok: true })
+  // Kode operator sekali pakai (lepas kunci)
+  operatorBuatKode: (d) => rpc('operator_buat_kode', { p_jumlah: d.jumlah, p_jam: d.jam }),
+  operatorDaftarKode: () => rpc('operator_daftar_kode'),
+  kodeTiket: () => rpc('kode_tiket'),
+  kodePakai: (d) => rpc('kode_pakai', { p: d }),
+  // Kelas dan pengampu
+  kelasSemua: () => rpc('kelas_semua'),
+  kelasBuat: (d) => rpc('kelas_buat', { p_nama: d.nama }),
+  kelasUbah: (d) => rpc('kelas_ubah', { p_id: d.id, p_nama: d.nama }),
+  kelasHapus: (d) => rpc('kelas_hapus', { p_id: d.id }),
+  pengampuSimpan: (d) => rpc('pengampu_simpan', { p_nis: d.nis, p_kelas: d.kelas }),
+  // Kunci API dan kode pendaftaran (hanya tulis; tidak pernah dibaca kembali)
+  rahasiaSimpan: (d) => rpc('rahasia_simpan', { p_kunci: d.kunci, p_nilai: d.nilai }),
+  // Fungsi server (butuh hak khusus): akun dan AI
+  daftarKelas: () => edge('daftarKelas', {}, true),
+  daftarSiswa: (d) => edge('daftarSiswa', d, true),
+  akunBuat: (d) => edge('akunBuat', d),
+  penggunaImpor: (d) => edge('penggunaImpor', d),
+  penggunaPin: (d) => edge('penggunaPin', d),
+  penggunaUbah: (d) => edge('penggunaUbah', d),
+  penggunaHapus: (d) => edge('penggunaHapus', d),
+  aiBuatSoal: (d) => edge('aiBuatSoal', d),
+  aiCariSumber: (d) => edge('aiCariSumber', d),
+  aiNilai: (d) => edge('aiNilai', d),
+  aiTanya: (d) => edge('aiTanya', d),
+  // Berkas berat akan memakai Google Drive (belum disambungkan)
+  berkasUnggah: () => { throw new GalatApi('BELUM_ADA', 'Unggah berkas butuh Google Drive yang belum disambungkan. Pakai jenis Catatan atau Tautan dulu.'); },
+  berkasAmbil: () => { throw new GalatApi('BELUM_ADA', 'Berkas belum bisa dibuka karena Google Drive belum disambungkan.'); }
 };
-// Butuh Edge Function (kunci rahasia / akun Auth / Drive): belum dibuat.
-const BELUM = new Set(['aiBuatSoal', 'aiCariSumber', 'aiNilai', 'aiTanya', 'berkasAmbil', 'berkasUnggah', 'penggunaImpor', 'penggunaPin', 'operatorBuatKode', 'operatorDaftarKode']);
 
 export function jalankan(aksi, data) {
-  if (BELUM.has(aksi)) throw new GalatApi('BELUM_ADA', 'Fitur ini belum aktif di server baru.');
   if (!PETA[aksi]) throw new GalatApi('AKSI', 'Aksi tidak dikenal: ' + aksi);
   return PETA[aksi](data || {});
 }

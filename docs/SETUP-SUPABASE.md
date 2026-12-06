@@ -1,33 +1,34 @@
-# Setup Supabase (status 6 Des 2026)
+# Setup Supabase (status 7 Des 2026)
 
-Proyek: `uextywwsnjduuumkuugd` (https://uextywwsnjduuumkuugd.supabase.co). Skema dan fungsi sudah terpasang lewat 5 migrasi:
-`skema_awal_playground_kuis_sesi`, `rpc_paket_soal`, `kontrak_pengunci_denyut`, `perketat_hak_fungsi`.
-Salin SQL-nya dengan `supabase db pull` bila ingin menyimpannya di repo (belum disalin ke repo ini).
+Proyek: `uextywwsnjduuumkuugd` (https://uextywwsnjduuumkuugd.supabase.co). Skema dan fungsi database dipasang lewat migrasi
+`skema_awal_playground_kuis_sesi`, `rpc_paket_soal`, `kontrak_pengunci_denyut`, `perketat_hak_fungsi`, `tugas_materi_pengaturan_ringkasan`,
+`multi_kelas_tanpa_log_rahasia_operator`, `percobaan_daftar`. SQL-nya belum disalin ke repo (`supabase db pull` bila perlu).
+Fungsi server (Edge Function): `gerbang` (akun + AI), `verify_jwt=false` karena memeriksa token sendiri; kodenya ada di proyek Supabase (Edge Functions > gerbang).
 
-## Yang sudah pindah ke Supabase (UI tidak berubah)
-Semua aksi dasar sudah pindah, termasuk Beranda (`ringkasan`), tugas, materi teks, pengaturan, log, dan daftar pengguna. Migrasi tambahan: `tugas_materi_pengaturan_ringkasan`.
-Aksi di bawah ini dulu ditulis untuk Apps Script dan kini tidak dipanggil lagi.
-masuk, saya, sesiStatus/Buka/Tutup, denyut, laporLepas, keluarkan, paketSimpan/Daftar/Ambil/Hapus, semua aksi kuis live.
-**Belum aktif (butuh Edge Function):** AI (`ai*`), unggah/baca berkas Drive (`berkas*`), impor akun dan reset PIN (`penggunaImpor`, `penggunaPin`), kode operator sekali pakai (`operator*`). Di aplikasi fitur ini menampilkan "belum aktif", tidak lagi mengeluarkan pengguna.
+## Peran dan cara masuk
+- **Admin/guru:** email + kata sandi apa adanya. **Siswa:** NIS + PIN (aplikasi menambah `pin:`; email internal `NIS@sekolah.local`).
+- Akun dibuat dari aplikasi: admin (semua peran) dan guru (siswa di kelasnya) lewat Pengguna / Lainnya > Siswa saya; impor CSV/Excel; atau siswa mendaftar sendiri dengan **kode rahasia sekolah** (ganti di Atur > Kunci dan kode rahasia).
+- Kode pendaftaran disimpan hanya sebagai hash SHA-256 di tabel `rahasia`. Percobaan salah dibatasi 8 kali per 15 menit per alamat IP.
 
-## Membuat akun admin pertama (sekali saja)
-1. Dashboard Supabase > Authentication > Users > Add user > Create new user.
-   Email: `admin@sekolah.local`, password: `pin:` + PIN pilihanmu (contoh `pin:482913`). Centang Auto Confirm User.
-2. SQL Editor, jalankan (ganti UUID dengan id user tadi):
-   `insert into profiles(id,nis,nama,peran) values('UUID-DARI-DASHBOARD','admin','Admin Sekolah','admin');`
-3. Login staf (guru/admin): email sekolah + kata sandi apa adanya (tanpa `pin:`). Login siswa: NIS + PIN (aplikasi menambah `pin:` sendiri; di Supabase password siswa = `pin:` + PIN, email = `NIS@sekolah.local`).
-Admin saat ini: `aryasuganda@smpsains.com` (profil nis `admin`).
-Akun guru dan siswa dibuat dengan cara sama (peran `guru` / `siswa`, nis = ID login). Impor massal butuh Edge Function `impor-akun` (belum dibuat).
+## Multi kelas, multi guru
+- Tabel `kelas` dan `pengampu`. Admin menetapkan kelas tiap guru di tab Kelas.
+- Guru hanya bisa membuat tugas, materi, sesi, dan akun siswa untuk kelas yang diampu (dijaga pemicu dan fungsi di database, bukan hanya UI).
+- **Sesi belajar per kelas**; admin juga bisa membuka sesi seluruh sekolah. Siswa hanya terkunci dan boleh beraktivitas saat sesi kelasnya (atau seluruh sekolah) berjalan.
+- Paket soal bersifat pribadi per guru.
+
+## Tanpa log
+Tabel `log` dihapus dan tidak ada tab Log. Data yang bertambah terus hanya jawaban kuis dan tugas. Kuota AI memakai satu baris per pengguna per hari (dibersihkan otomatis setelah 7 hari). Bila nanti butuh riwayat, simpan ke Google Drive, bukan database.
+
+## Kunci dan kode (Atur > Kunci dan kode rahasia, hanya admin)
+- Kunci API OpenRouter dan model: disimpan di tabel `rahasia` (tanpa kebijakan RLS, hanya dibaca fungsi server). Tidak pernah dikirim ke aplikasi.
+- Kode keluar (lepas kunci): hash dikirim ke perangkat saat masuk/buka aplikasi. Ganti kode bawaan segera.
+- Kode operator sekali pakai: tab Kode (hash cocok dengan pemeriksa offline di aplikasi).
+
+## Belum ada
+- Google Drive (unggah/baca berkas materi): menampilkan pesan "belum disambungkan".
+- Batas AI per menit (`aiBatasMenit`) belum diterapkan; batas per hari, per pengguna, dan per sekolah berlaku.
+- Realtime/Presence untuk kuis (masih polling ringan).
 
 ## Keamanan
-- Klien hanya memegang kunci publishable. Kunci jawaban ada di `soal_kunci`/`kuis_kunci`, tertutup RLS; hanya fungsi server yang membaca.
-- Skor hanya ditulis fungsi `kuis_jawab`; PK `(kuis, indeks, siswa)` mencegah jawab dua kali.
-- Fungsi internal (`kuis_evaluasi`, `kuis_tutup_int`, dll.) tidak bisa dipanggil klien.
-- Aktifkan "Leaked password protection" dan atur batas percobaan masuk di Authentication > Settings.
-
-## Batas yang perlu diketahui
-- Kuis memakai polling `kuisStatus`/`kuisPantau` yang ada di UI (RPC ringan, bukan Apps Script). Realtime belum dipasang.
-- Soal tutup otomatis saat waktu habis atau semua **peserta** menjawab (belum memakai Presence "terhubung").
-- `keluarkan` memakai NIS dan baru terbaca saat siswa mengirim `denyut` berikutnya (±5 detik).
-- Proyek gratis dijeda setelah 1 minggu tanpa aktivitas.
-- Jangan mengubah isi paket soal setelah tugas dibuat: soal disimpan ulang dengan id baru, sehingga jawaban dan nilai lama tidak terbaca di tabel hasil.
+- Aktifkan "Leaked password protection" di Authentication > Settings dan pastikan pendaftaran bebas Supabase tetap mati (pendaftaran siswa lewat fungsi `gerbang` dengan kode rahasia).
+- Pemeriksaan keamanan hanya menandai hal yang disengaja: tabel tanpa kebijakan (diakses lewat fungsi) dan fungsi RPC yang dapat dipanggil pengguna login (tiap fungsi memeriksa peran).

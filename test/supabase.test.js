@@ -18,6 +18,12 @@ globalThis.fetch = async (u, o) => {
     const sah = (b.email === 'guru@smpsains.com' && b.password === 'rahasia') || (b.email === '1001@sekolah.local' && b.password === 'pin:123456');
     return sah ? ok({ access_token: 'A', refresh_token: 'R', expires_in: 3600, user: { id: 'u1' } }) : gagal(400, {});
   }
+  if (u.includes('/functions/v1/gerbang')) {
+    log.at(-1).auth = o.headers.Authorization || null;
+    if (b.a === 'aiTanya') return gagal(400, { kode: 'AI_BELUM', galat: 'Kunci AI belum dipasang.' });
+    if (b.a === 'daftarKelas') return ok({ kelas: ['7A', '7B'] });
+    return ok({ ok: true });
+  }
   if (u.includes('/profiles')) return ok([{ nis: '1001', nama: 'Andi', peran: 'siswa', kelas: '7A', aktif: true }]);
   if (u.includes('/pengaturan')) return ok([{ nilai: { sekolah: 'S', modeSiswa: 'terfilter', blok: ['x.com'], aiBatasSiswa: 5 } }]);
   const rpc = u.split('/rpc/')[1];
@@ -61,10 +67,31 @@ test('parameter RPC tugasNilai dan kuisJawab dipetakan benar', async () => {
   assert.deepEqual(log.at(-1).b, { p_id: 'K', p_indeks: 2, p_jawab: '1' });
 });
 
-test('fitur yang butuh Edge Function memberi BELUM_ADA, bukan keluar sesi', async () => {
+test('fungsi server: galat membawa kode aslinya dan tidak mengeluarkan pengguna', async () => {
   kejadian.length = 0;
-  await assert.rejects(panggil('aiTanya', {}), (e) => e.kode === 'BELUM_ADA');
+  await assert.rejects(panggil('aiTanya', {}), (e) => e.kode === 'AI_BELUM');
   assert.deepEqual(kejadian, []);
+});
+
+test('daftar kelas dan daftar siswa dipanggil tanpa token (sebelum masuk)', async () => {
+  const k = await panggil('daftarKelas');
+  assert.deepEqual(k.kelas, ['7A', '7B']);
+  assert.equal(log.at(-1).auth, null);
+});
+
+test('akun dan sesi per kelas: parameter dipetakan benar', async () => {
+  await panggil('sesiBuka', { jam: 8, kelas: '7A' });
+  assert.deepEqual(log.at(-1).b, { p_jam: 8, p_kelas: '7A' });
+  await panggil('sesiTutup', { kelas: null });
+  assert.deepEqual(log.at(-1).b, { p_kelas: null });
+  await panggil('keluarkan', { siswa: '1001' });
+  assert.deepEqual(log.at(-1).b, { p_nis: '1001' });
+  await panggil('akunBuat', { peran: 'siswa', nama: 'A', nis: 'a1' });
+  assert.equal(log.at(-1).auth, 'Bearer A');
+});
+
+test('aksi log sudah dihapus', async () => {
+  await assert.rejects(panggil('logDaftar', {}), (e) => e.kode === 'AKSI');
 });
 
 test('aksi tak dikenal ditolak di klien', async () => {

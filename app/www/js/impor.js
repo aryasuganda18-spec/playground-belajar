@@ -89,11 +89,18 @@ export async function templatSoalXlsx() {
   unduhBlob('templat-soal.xlsx', new Blob([XLSX.write(buku, { type: 'array', bookType: 'xlsx' })]));
 }
 
-export function unduhBlob(nama, blob) {
+export async function unduhBlob(nama, blob) {
+  // WebView Android tidak memproses tautan unduh; Web Share membuka menu Simpan/Drive/WhatsApp
+  const berkas = new File([blob], nama, { type: blob.type });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [berkas] })) { await navigator.share({ files: [berkas], title: nama }); return; }
+  } catch (g) { if (g && g.name === 'AbortError') return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = nama;
+  document.body.append(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 

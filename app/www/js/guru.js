@@ -7,6 +7,7 @@ import { tabPaket } from './guru-paket.js';
 import { tabTugas } from './guru-tugas.js';
 import { tabMateri } from './guru-materi.js';
 import { peramban } from './siswa.js';
+import { tabPengguna } from './pengguna.js';
 
 export function mulaiGuru(wadah, ctx) {
   let nav;
@@ -33,7 +34,7 @@ async function beranda(isi, ctx, pindah) {
   const langkahAwal = r.paket === 0;
   ganti(isi,
     el('h1', {}, `Halo, ${ctx.pengguna.nama.split(' ')[0]}`),
-    kartuSesi(r.sesi, () => beranda(isi, ctx, pindah)),
+    kartuSesi(r, () => beranda(isi, ctx, pindah)),
     aktif ? el('section', { kelas: 'kartu sorot' }, el('div', { kelas: 'redup kecil' }, 'Kuis sedang berjalan'), el('h2', {}, aktif.judul || 'Kuis live'),
       el('div', { kelas: 'kode-kecil' }, aktif.kode),
       el('button', { kelas: 'tombol', onclick: () => { localStorage.setItem('kuisGuruAktif', aktif.id); pindah('kuis'); } }, 'Lanjut ke kuis')) : null,
@@ -47,21 +48,23 @@ async function beranda(isi, ctx, pindah) {
     el('button', { kelas: 'tombol-teks', onclick: () => bukaBantuan('guru') }, 'Lihat cara memakai'));
 }
 
-export function kartuSesi(sesi, muatUlang) {
-  const tombol = sesi.aktif
-    ? el('button', { kelas: 'tombol bahaya', onclick: async () => {
-      if (!(await tanya('Akhiri sesi belajar? Semua HP siswa akan terbuka kuncinya dan keluar otomatis.'))) return;
-      try { await panggil('sesiTutup'); toast('Sesi ditutup. Siswa keluar otomatis.', 'sukses'); muatUlang(); } catch (g) { toast(g.message, 'galat'); }
-    } }, 'Akhiri sesi hari ini')
-    : el('button', { kelas: 'tombol', onclick: async () => {
-      try { await panggil('sesiBuka', { jam: 8 }); toast('Sesi dibuka. Siswa yang login akan terkunci.', 'sukses'); muatUlang(); } catch (g) { toast(g.message, 'galat'); }
-    } }, 'Buka sesi belajar');
+export function kartuSesi(r, muatUlang) {
+  const sesi = r.sesi || { aktif: false, daftar: [] };
+  const kelas = r.kelas || [];
+  const admin = r.siswa !== undefined;
+  const jalan = async (fn, ok) => { try { await fn(); if (ok) toast(ok, 'sukses'); muatUlang(); } catch (g) { toast(g.message, 'galat'); } };
+  const aktifDi = new Map((sesi.daftar || []).map((x) => [x.kelas, x]));
+  const baris = (label, kelasKirim) => {
+    const x = aktifDi.get(kelasKirim);
+    return el('li', {}, el('div', {}, el('b', {}, label), el('div', { kelas: 'redup kecil' }, x ? `Berjalan, berakhir ${jam(x.berakhir)}` : 'Belum dibuka')),
+      x ? el('button', { type: 'button', kelas: 'tombol bahaya kecil', onclick: async () => { if (await tanya(`Akhiri sesi ${label}? HP siswa akan terbuka kuncinya dan keluar otomatis.`)) jalan(() => panggil('sesiTutup', { kelas: kelasKirim }), 'Sesi ditutup.'); } }, 'Akhiri')
+        : el('button', { type: 'button', kelas: 'tombol kecil', onclick: () => jalan(() => panggil('sesiBuka', { jam: 8, kelas: kelasKirim }), 'Sesi dibuka. Siswa kelas ini akan terkunci.') }, 'Buka'));
+  };
   return el('section', { kelas: 'kartu' + (sesi.aktif ? ' sorot' : '') },
-    el('div', { kelas: 'baris spasi' }, el('h2', {}, 'Sesi belajar'), el('span', { kelas: 'lencana ' + (sesi.aktif ? 'ok' : '') }, sesi.aktif ? 'Berjalan' : 'Belum dibuka')),
-    el('p', { kelas: 'redup' }, sesi.aktif
-      ? `Siswa terkunci di aplikasi. Berakhir otomatis ${jam(sesi.berakhir)} atau saat kamu mengakhirinya.`
-      : 'Buka sesi supaya siswa bisa masuk dan terkunci di aplikasi. Membuat kuis live otomatis membuka sesi.'),
-    tombol);
+    el('div', { kelas: 'baris spasi' }, el('h2', {}, 'Sesi belajar'), el('span', { kelas: 'lencana ' + (sesi.aktif ? 'ok' : '') }, sesi.aktif ? 'Ada yang berjalan' : 'Belum dibuka')),
+    el('p', { kelas: 'redup' }, 'Buka sesi per kelas. Siswa kelas itu terkunci di aplikasi sampai sesi diakhiri atau 8 jam berlalu. Kuis live dan tugas hanya bisa dikerjakan saat sesi kelasnya berjalan.'),
+    kelas.length || admin ? el('ul', { kelas: 'daftar' }, admin ? baris('Seluruh sekolah', null) : null, kelas.map((k) => baris('Kelas ' + k, k)))
+      : el('p', { kelas: 'redup' }, 'Belum ada kelas yang Anda ampu. Minta admin menetapkannya di menu Kelas.'));
 }
 
 export function aksiBesar(namaIkon, judul, ket, klik) {
@@ -72,11 +75,13 @@ function lainnya(isi, ctx, sub) {
   const buka = localStorage.getItem('lainnyaBuka');
   const tampil = {
     materi: sub('Materi', tabMateri),
-    peramban: sub('Peramban', peramban)
+    peramban: sub('Peramban', peramban),
+    siswa: sub('Siswa saya', tabPengguna)
   };
   if (buka && tampil[buka]) { localStorage.removeItem('lainnyaBuka'); return tampil[buka](isi); }
   ganti(isi, el('h1', {}, 'Lainnya'), el('div', { kelas: 'aksi-besar' },
     aksiBesar('materi', 'Materi', 'PDF, tautan, catatan untuk kelas', () => tampil.materi(isi)),
+    aksiBesar('pengguna', 'Siswa saya', 'Buat akun, reset PIN, impor', () => tampil.siswa(isi)),
     aksiBesar('peramban', 'Peramban', 'Cari di web, bookmark resmi', () => tampil.peramban(isi)),
     aksiBesar('bantuan', 'Cara memakai', 'Panduan singkat untuk guru', () => bukaBantuan('guru')),
     aksiBesar('lainnya', 'Keluar', 'Akhiri sesi di perangkat ini', ctx.keluar)));
