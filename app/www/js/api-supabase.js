@@ -1,10 +1,8 @@
 // Menerjemahkan aksi lama (panggil('kuisGabung', ...)) menjadi panggilan Supabase.
-// UI tidak berubah: bentuk data yang dikembalikan sama dengan server Apps Script.
+// UI tidak berubah: bentuk data yang dikembalikan sama dengan server lama (Apps Script, sudah dihapus).
 import { SUPABASE_URL, SUPABASE_KEY, DOMAIN_EMAIL, AWALAN_PIN } from './konfig-supabase.js';
 import { GalatApi } from './api.js';
 
-// Saklar untuk tes lama (mock Apps Script): localStorage.backend = 'lama'
-export const aktif = () => SUPABASE_URL.startsWith('http') && localStorage.getItem('backend') !== 'lama';
 const T = {
   ambil() { try { return JSON.parse(localStorage.getItem('sb')); } catch { return null; } },
   simpan(j) { localStorage.setItem('sb', JSON.stringify({ access: j.access_token, refresh: j.refresh_token, exp: Date.now() + j.expires_in * 1000, uid: j.user.id })); },
@@ -104,9 +102,34 @@ const PETA = {
   kuisMulai: (d) => rpc('kuis_mulai', id(d)),
   kuisTutup: (d) => rpc('kuis_tutup_soal', id(d)),
   kuisLanjut: (d) => rpc('kuis_lanjut', id(d)),
-  kuisDaftar: () => rpc('kuis_daftar')
+  kuisDaftar: () => rpc('kuis_daftar'),
+  kuisHasil: (d) => rpc('kuis_hasil', id(d)),
+  ringkasan: () => rpc('ringkasan'),
+  kelasDaftar: () => rpc('kelas_daftar'),
+  penggunaDaftar: () => rpc('pengguna_daftar'),
+  pengaturanAmbil: () => rpc('pengaturan_ambil'),
+  pengaturanSimpan: (d) => rpc('pengaturan_simpan', { p_nilai: d.nilai }),
+  logDaftar: () => rpc('log_daftar'),
+  materiSimpan: (d) => rpc('materi_simpan', { p: d }),
+  materiDaftar: () => rpc('materi_daftar'),
+  materiHapus: (d) => rpc('materi_hapus', id(d)),
+  tugasBuat: (d) => rpc('tugas_buat', { p: d }),
+  tugasDaftar: () => rpc('tugas_daftar'),
+  tugasMulai: (d) => rpc('tugas_mulai', id(d)),
+  tugasDraf: (d) => rpc('tugas_draf', { ...id(d), p_jawab: d.jawab || {} }),
+  tugasKumpul: (d) => rpc('tugas_kumpul', { ...id(d), p_jawab: d.jawab || {} }),
+  tugasHasil: (d) => rpc('tugas_hasil', id(d)),
+  tugasNilai: (d) => rpc('tugas_nilai', { p_pengerjaan: d.pengerjaanId, p_soal: d.soalId, p_skor: d.skor }),
+  // Kode operator sekali pakai belum dipindah: tanpa tiket, hanya kode rahasia sekolah (kodekeluar.js) yang berlaku.
+  kodeTiket: async () => ({ tiket: [] }),
+  kodePakai: async () => ({ ok: true })
 };
+// Butuh Edge Function (kunci rahasia / akun Auth / Drive): belum dibuat.
+const BELUM = new Set(['aiBuatSoal', 'aiCariSumber', 'aiNilai', 'aiTanya', 'berkasAmbil', 'berkasUnggah', 'penggunaImpor', 'penggunaPin', 'operatorBuatKode', 'operatorDaftarKode']);
 
-export const dipindah = (aksi) => aktif() && aksi in PETA;
-export const jalankan = (aksi, data) => PETA[aksi](data || {});
+export function jalankan(aksi, data) {
+  if (BELUM.has(aksi)) throw new GalatApi('BELUM_ADA', 'Fitur ini belum aktif di server baru.');
+  if (!PETA[aksi]) throw new GalatApi('AKSI', 'Aksi tidak dikenal: ' + aksi);
+  return PETA[aksi](data || {});
+}
 export const keluarSupabase = () => T.hapus();

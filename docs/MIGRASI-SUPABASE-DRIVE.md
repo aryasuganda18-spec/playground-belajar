@@ -1,3 +1,5 @@
+> **Pembaruan 6 Des 2026:** backend kini **Supabase** (lihat `docs/SETUP-SUPABASE.md`). Folder `apps-script/`, tes tiruan server, dan variabel `APPS_SCRIPT_URL` sudah dihapus. Bagian di bawah yang membahas Apps Script/Google Sheets adalah riwayat dan tidak berlaku lagi.
+
 # Rencana Migrasi: Supabase (gratis) + Google Drive OAuth2
 
 Dokumen ini adalah rancangan untuk AI/pengembang berikutnya. **Belum ada yang diimplementasikan.** Semua SQL di bawah adalah kerangka: uji dulu di proyek Supabase percobaan.

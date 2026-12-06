@@ -1,3 +1,5 @@
+> **Pembaruan 6 Des 2026:** backend kini **Supabase** (lihat `docs/SETUP-SUPABASE.md`). Folder `apps-script/`, tes tiruan server, dan variabel `APPS_SCRIPT_URL` sudah dihapus. Bagian di bawah yang membahas Apps Script/Google Sheets adalah riwayat dan tidak berlaku lagi.
+
 # Peta Kode Frontend (`app/www`)
 
 JavaScript biasa dengan ES module (`<script type="module">`), tanpa framework dan tanpa bundler. Padanan HTML: tiap berkas `.js` adalah satu "bagian halaman" yang membuat elemen lewat fungsi `el()` (pengganti `document.createElement` yang lebih ringkas).

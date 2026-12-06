@@ -12,9 +12,4 @@ const salin = [
 ];
 for (const [dari, ke] of salin) fs.copyFileSync(path.join(akar, dari), path.join(tujuan, ke));
 
-const url = process.env.APPS_SCRIPT_URL;
-if (url) {
-  const f = path.join(akar, 'app/www/js/konfig.js');
-  fs.writeFileSync(f, `export const API_URL = ${JSON.stringify(url)};\n`);
-}
-console.log('vendor siap' + (url ? ', alamat server dipasang' : ''));
+console.log('vendor siap');

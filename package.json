@@ -5,8 +5,6 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "mock": "node test/mock-server.js",
-    "e2e": "node test/e2e.mjs",
     "sinkron": "node scripts/sinkron-web.mjs",
     "android:tambah": "npx cap add android && node scripts/patch-android.mjs",
     "android:sync": "npx cap sync android && node scripts/patch-android.mjs"

@@ -1,3 +1,5 @@
+> **Pembaruan 6 Des 2026:** backend kini **Supabase** (lihat `docs/SETUP-SUPABASE.md`). Folder `apps-script/`, tes tiruan server, dan variabel `APPS_SCRIPT_URL` sudah dihapus. Bagian di bawah yang membahas Apps Script/Google Sheets adalah riwayat dan tidak berlaku lagi.
+
 # Brief untuk AI / pengembang baru
 
 Baca file ini dulu, lalu [ANALISIS-MASALAH.md](ANALISIS-MASALAH.md) dan [MIGRASI-SUPABASE-DRIVE.md](MIGRASI-SUPABASE-DRIVE.md).

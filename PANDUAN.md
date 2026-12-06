@@ -1,3 +1,5 @@
+> **Pembaruan 6 Des 2026:** backend kini **Supabase** (lihat `docs/SETUP-SUPABASE.md`). Folder `apps-script/`, tes tiruan server, dan variabel `APPS_SCRIPT_URL` sudah dihapus. Bagian di bawah yang membahas Apps Script/Google Sheets adalah riwayat dan tidak berlaku lagi.
+
 # Panduan Pemakaian dan Pemasangan
 
 Untuk guru/admin. Bahasanya sengaja sederhana. Setiap langkah ditulis sebagai perbandingan dengan hal yang sudah Anda kenal di HTML.

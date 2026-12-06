@@ -19,7 +19,6 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     env:
-      APPS_SCRIPT_URL: ${{ vars.APPS_SCRIPT_URL }}
       VERSI_APK: ${{ github.event.inputs.versi || github.ref_name }}
       KODE_VERSI: ${{ github.event.inputs.kode_versi || github.run_number }}
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -44,10 +43,8 @@ jobs:
           npm ci
           npm test
 
-      - name: Siapkan web dan alamat server
-        run: |
-          test -n "$APPS_SCRIPT_URL" || { echo "::error::Variabel repo APPS_SCRIPT_URL belum diisi (Settings > Secrets and variables > Actions > Variables)"; exit 1; }
-          node scripts/sinkron-web.mjs
+      - name: Siapkan web
+        run: node scripts/sinkron-web.mjs
 
       - name: Buat proyek Android dan pasang plugin
         run: |

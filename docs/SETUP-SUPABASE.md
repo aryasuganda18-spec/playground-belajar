@@ -5,8 +5,10 @@ Proyek: `uextywwsnjduuumkuugd` (https://uextywwsnjduuumkuugd.supabase.co). Skema
 Salin SQL-nya dengan `supabase db pull` bila ingin menyimpannya di repo (belum disalin ke repo ini).
 
 ## Yang sudah pindah ke Supabase (UI tidak berubah)
+Semua aksi dasar sudah pindah, termasuk Beranda (`ringkasan`), tugas, materi teks, pengaturan, log, dan daftar pengguna. Migrasi tambahan: `tugas_materi_pengaturan_ringkasan`.
+Aksi di bawah ini dulu ditulis untuk Apps Script dan kini tidak dipanggil lagi.
 masuk, saya, sesiStatus/Buka/Tutup, denyut, laporLepas, keluarkan, paketSimpan/Daftar/Ambil/Hapus, semua aksi kuis live.
-Aksi lain (tugas, materi, AI, berkas, admin) masih memanggil Apps Script lewat `API_URL` sampai dipindah.
+**Belum aktif (butuh Edge Function):** AI (`ai*`), unggah/baca berkas Drive (`berkas*`), impor akun dan reset PIN (`penggunaImpor`, `penggunaPin`), kode operator sekali pakai (`operator*`). Di aplikasi fitur ini menampilkan "belum aktif", tidak lagi mengeluarkan pengguna.
 
 ## Membuat akun admin pertama (sekali saja)
 1. Dashboard Supabase > Authentication > Users > Add user > Create new user.
@@ -28,4 +30,4 @@ Akun guru dan siswa dibuat dengan cara sama (peran `guru` / `siswa`, nis = ID lo
 - Soal tutup otomatis saat waktu habis atau semua **peserta** menjawab (belum memakai Presence "terhubung").
 - `keluarkan` memakai NIS dan baru terbaca saat siswa mengirim `denyut` berikutnya (±5 detik).
 - Proyek gratis dijeda setelah 1 minggu tanpa aktivitas.
-- Tes e2e lama memakai mock Apps Script: set `localStorage.backend='lama'` sebelum menjalankannya.
+- Jangan mengubah isi paket soal setelah tugas dibuat: soal disimpan ulang dengan id baru, sehingga jawaban dan nilai lama tidak terbaca di tabel hasil.
