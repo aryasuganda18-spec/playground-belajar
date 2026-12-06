@@ -4,7 +4,7 @@ import { tampilMasuk } from './masuk.js';
 import { mulaiSiswa } from './siswa.js';
 import { mulaiGuru } from './guru.js';
 import { mulaiAdmin } from './admin.js';
-import { selesaiKunci, kirimKodeTertunda, kunciAktif, dialogOperator } from './kunci.js';
+import { selesaiKunci, kirimKodeTertunda, kunciAktif, dialogOperator, pastikanTerkunci } from './kunci.js';
 import { ikon } from './ikon.js';
 import { bukaBantuan } from './bantuan.js';
 
@@ -17,7 +17,13 @@ export function keluar() {
   mulai();
 }
 
+let gerbangSelesai = false;
+
 async function mulai() {
+  if (!gerbangSelesai) {
+    gerbangSelesai = true;
+    if (window.Capacitor?.Plugins?.KunciBelajar) await pastikanTerkunci({ denyut: false });
+  }
   const s = sesi.ambil();
   if (!s) { tampilMasuk(app, mulai); return; }
   let konteks = s;
@@ -29,6 +35,7 @@ async function mulai() {
     toast(g.jaringan ? 'Offline: memakai data tersimpan.' : g.message, 'galat');
   }
   const { pengguna, konfig } = konteks;
+  if (pengguna.peran !== 'siswa') selesaiKunci();
   const isi = el('main', { 'data-peran': pengguna.peran });
   ganti(app,
     el('header', { kelas: 'kepala' },

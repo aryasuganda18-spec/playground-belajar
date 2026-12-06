@@ -5,12 +5,13 @@ import { jalankanKuis } from './kuis-siswa.js';
 import { kerjakanTugas } from './tugas-siswa.js';
 import { bukaMateri } from './materi-baca.js';
 import { bukaPeramban } from './peramban.js';
-import { pastikanTerkunci } from './kunci.js';
+import { pastikanTerkunci, selesaiKunci } from './kunci.js';
 
 const labelStatus = { belum: 'Belum', berjalan: 'Sedang dikerjakan', selesai: 'Selesai', perlu_dinilai: 'Menunggu nilai' };
 
 export async function mulaiSiswa(wadah, ctx) {
   if (ctx.konfig?.sesi && !ctx.konfig.sesi.aktif) {
+    selesaiKunci();
     ganti(wadah, el('div', { kelas: 'kartu sorot kosong' }, el('h2', {}, 'Sesi belajar belum dibuka'),
       el('p', { kelas: 'redup' }, 'Tunggu guru membuka sesi belajar, lalu tekan Cek lagi. Setelah sesi dibuka, aplikasi akan terkunci sampai guru menutupnya.'),
       el('button', { kelas: 'tombol besar', onclick: () => ctx.muatUlang() }, 'Cek lagi')));

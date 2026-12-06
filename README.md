@@ -96,10 +96,12 @@ Kebutuhan teknis: Capacitor 9 butuh Node 24 dan JDK 21 (sudah diatur di workflow
 1. Apps Script: ganti isi `Code.gs`, `Inti.gs`, `Kripto.gs` dengan versi baru → Deploy → Kelola deployment → ikon pensil → Versi baru → Deploy (URL tetap).
 2. Repo: `git add -A && git commit -m "ui baru" && git push`, lalu jalankan ulang workflow Build APK dan pasang APK baru.
 
-## Sesi belajar & kunci (v6)
+## Sesi belajar & kunci (v7)
 
-- Guru/admin menekan **Buka sesi belajar** (atau membuat kuis live, yang otomatis membuka sesi) dan **Akhiri sesi hari ini**. Sesi juga berakhir otomatis setelah 8 jam.
-- Siswa hanya bisa memakai fitur saat sesi berjalan dan aplikasi terkunci. Saat guru mengakhiri sesi, kunci terlepas dan siswa keluar otomatis.
-- Tombol Keluar dan tombol Kembali memunculkan popup kode rahasia. Mengganti kode: `node scripts/buat-hash-kode.mjs "kode baru"`, lalu tempel hasilnya ke `HASH_KODE_KELUAR` di `app/www/js/kodekeluar.js`.
-- HP tanpa fitur sematan: siswa menekan "HP saya tidak mendukung kunci" dan guru memasukkan kode rahasia agar bisa lanjut tanpa kunci.
-- Header menampilkan versi server (`server v6-sesi`). Kalau tidak tampil atau berbeda, deployment Apps Script belum diperbarui.
+- Saat aplikasi dibuka, siswa wajib mengaktifkan kunci: aplikasi membuka pengaturan Aksesibilitas, siswa menyalakan "Playground Belajar - Kunci", lalu kembali. Tanpa itu login tidak muncul.
+- Selama terkunci: bilah navigasi/status disembunyikan; Beranda, Terbaru, notifikasi, dan aplikasi lain langsung dikembalikan ke aplikasi dan memunculkan popup kode rahasia. Tombol Kembali dan tombol Keluar juga meminta kode.
+- Guru/admin yang login otomatis melepas kunci. Kunci siswa juga lepas saat guru menekan **Akhiri sesi hari ini** (siswa keluar otomatis) atau sesi belum dibuka.
+- Android 13+ untuk APK di luar Play Store: tombol Aksesibilitas bisa abu-abu. Buka Info aplikasi, titik tiga, **Izinkan pengaturan terbatas**, lalu coba lagi.
+- Mengganti kode rahasia: `node scripts/buat-hash-kode.mjs "kode baru"`, tempel hasilnya ke `HASH_KODE_KELUAR` di `app/www/js/kodekeluar.js`.
+- Batas: tombol Daya (matikan HP) tidak bisa diblokir aplikasi biasa. Kunci penuh hanya via mode pemilik perangkat (`adb shell dpm set-device-owner id.my.smpsainslis.belajar/.AdminPerangkat`).
+- Buka sesi: guru/admin menekan **Buka sesi belajar** (atau membuat kuis live). Header menampilkan versi server (`server v6-sesi`).

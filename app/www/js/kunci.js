@@ -1,4 +1,4 @@
-import { el, ganti } from './dom.js';
+import { el, ganti, langkah } from './dom.js';
 import { panggil, sesi } from './api.js';
 import { cocokKode } from './sha256.js';
 import { kodeKeluarBenar } from './kodekeluar.js';
@@ -105,22 +105,29 @@ function pasang() {
   if (!plugin()) {
     tambah(document, 'visibilitychange', () => { if (document.hidden) k.pelanggaran += 1; });
   }
+  if (plugin()?.addListener) {
+    Promise.resolve(plugin().addListener('tombolDitekan', () => { if (k && penutup().querySelector('form') === null) dialogOperator(); })).then((h) => { if (h?.remove) k?.pelepas.push(() => h.remove()); });
+  }
   tambah(document, 'contextmenu', (e) => e.preventDefault());
   history.pushState({ kunci: 1 }, '');
   tambah(window, 'popstate', () => { history.pushState({ kunci: 1 }, ''); dialogOperator(); });
   tambah(window, 'beforeunload', (e) => { e.preventDefault(); e.returnValue = ''; });
 }
 
-export async function mulaiKunci({ ketikaLogoutPaksa } = {}) {
-  if (k) return;
-  k = { gagal: 0, putus: false, pelanggaran: 0, pelepas: [], ketikaLogoutPaksa };
-  pasang();
-  await muatTiket();
-  kirimKodeTertunda();
-  k.pewaktu = setInterval(denyut, INTERVAL_MS);
-  k.pewaktuTiket = setInterval(muatTiket, 300000);
-  try { await plugin()?.mulai(); } catch { /* perangkat tanpa dukungan: tetap pantau denyut */ }
-  denyut();
+export async function mulaiKunci({ ketikaLogoutPaksa, denyut: pakaiDenyut = true } = {}) {
+  if (!k) {
+    k = { gagal: 0, putus: false, pelanggaran: 0, pelepas: [], ketikaLogoutPaksa };
+    pasang();
+    try { await plugin()?.mulai(); } catch { /* tanpa plugin: hanya pantau denyut */ }
+  }
+  if (ketikaLogoutPaksa) k.ketikaLogoutPaksa = ketikaLogoutPaksa;
+  if (pakaiDenyut && !k.pewaktu) {
+    await muatTiket();
+    kirimKodeTertunda();
+    k.pewaktu = setInterval(denyut, INTERVAL_MS);
+    k.pewaktuTiket = setInterval(muatTiket, 300000);
+    denyut();
+  }
 }
 
 export function selesaiKunci() {
@@ -144,11 +151,14 @@ function tampilWajibKunci(cobaLagi, pesanGalat) {
   const w = penutup();
   w.hidden = false;
   ganti(w, el('div', { kelas: 'kartu penutup-isi' },
-    el('h2', {}, 'Aplikasi harus terkunci'),
-    el('p', {}, 'Fitur belajar hanya bisa dipakai saat aplikasi terkunci di layar. Tekan tombol di bawah, lalu setujui permintaan Android ("Sematkan aplikasi" / "Mulai").'),
+    el('h2', {}, 'Aktifkan kunci aplikasi'),
+    el('p', {}, 'Aplikasi baru bisa dipakai setelah dikunci. Tombol Beranda, Terbaru, dan aplikasi lain akan diblokir. Untuk keluar, harus memasukkan kode rahasia.'),
+    langkah(['Tekan "Aktifkan kunci".', 'Di halaman Aksesibilitas, pilih "Playground Belajar - Kunci", lalu nyalakan dan setujui.', 'Kembali ke aplikasi. Kunci aktif otomatis.']),
+    el('p', { kelas: 'redup kecil' }, 'Kalau tombol nyala tidak bisa ditekan (abu-abu), buka Info aplikasi, tekan titik tiga di kanan atas, pilih "Izinkan pengaturan terbatas", lalu ulangi.'),
     k.pesanKunci ? el('p', { kelas: 'galat' }, k.pesanKunci) : null,
-    el('button', { kelas: 'tombol besar', onclick: k.cobaLagi }, 'Kunci sekarang'),
-    el('button', { kelas: 'tombol-teks', onclick: () => dialogOperator({ judul: 'HP tidak mendukung kunci?', penjelasan: 'Hanya guru yang boleh mengizinkan memakai aplikasi tanpa kunci. Masukkan kode rahasia dari guru.', tombol: 'Lanjut tanpa kunci', hasil: () => { k.tanpaKunci = true; k.perluKunci = false; sembunyi(); k.lanjut?.(); } }) }, 'HP saya tidak mendukung kunci')));
+    el('button', { kelas: 'tombol besar', onclick: k.cobaLagi }, 'Aktifkan kunci'),
+    el('button', { kelas: 'tombol sekunder', onclick: () => plugin()?.bukaInfoAplikasi?.() }, 'Buka info aplikasi'),
+    el('button', { kelas: 'tombol-teks', onclick: () => dialogOperator({ judul: 'Lanjut tanpa kunci?', penjelasan: 'Hanya guru yang boleh mengizinkan. Masukkan kode rahasia.', tombol: 'Lanjut tanpa kunci', hasil: () => { k.tanpaKunci = true; k.perluKunci = false; sembunyi(); k.lanjut?.(); } }) }, 'Saya guru / HP tidak bisa dikunci')));
 }
 
 export async function pastikanTerkunci(opsi) {
@@ -156,7 +166,10 @@ export async function pastikanTerkunci(opsi) {
   if (!plugin() || !k) return;
   const ini = k;
   const coba = async () => {
-    try { await plugin().mulai(); } catch (g) { tampilWajibKunci(coba, g.message); return; }
+    try {
+      const h = await plugin().mulai();
+      if (!h?.aksesibilitas) await plugin().bukaPengaturanAksesibilitas();
+    } catch (g) { tampilWajibKunci(coba, g.message); return; }
     await new Promise((r) => setTimeout(r, 800));
   };
   const batal = () => k !== ini || ini.tanpaKunci;
