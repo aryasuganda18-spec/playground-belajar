@@ -48,7 +48,25 @@ function sembunyi() {
   penutup().replaceChildren();
 }
 
-export function dialogOperator({ judul = 'Keluar dari aplikasi', penjelasan, tombol = 'Keluar', hasil } = {}) {
+function teksKeluar() {
+  const akun = sesi.ambil()?.pengguna;
+  if (akun) {
+    return {
+      judul: 'Keluar dari akun dan buka kunci',
+      penjelasan: `Kamu sedang masuk sebagai ${akun.nama}. Dengan kode rahasia dari guru, kunci dibuka dan akun ini dikeluarkan. Tanpa kode, aplikasi tetap terkunci sampai guru menutup sesi belajar.`,
+      tombol: 'Buka kunci dan keluar akun'
+    };
+  }
+  return {
+    judul: 'Buka kunci aplikasi',
+    penjelasan: 'Aplikasi sedang terkunci dan belum ada akun yang masuk. Masukkan kode rahasia dari guru untuk membuka kunci.',
+    tombol: 'Buka kunci'
+  };
+}
+
+export function dialogOperator(opsi = {}) {
+  const awal = teksKeluar();
+  const { judul = awal.judul, penjelasan = awal.penjelasan, tombol = awal.tombol, hasil } = opsi;
   const galat = el('p', { kelas: 'galat', role: 'alert' });
   const masukan = el('input', { type: 'text', autocomplete: 'off', autocapitalize: 'none', placeholder: 'Kode rahasia' });
   const kembali = () => (k?.putus ? tampilPutus() : (k?.perluKunci ? tampilWajibKunci() : sembunyi()));
@@ -77,7 +95,7 @@ export function dialogOperator({ judul = 'Keluar dari aplikasi', penjelasan, tom
     }
   },
   el('h2', {}, judul),
-  el('p', { kelas: 'redup' }, penjelasan || 'Untuk keluar, masukkan kode rahasia dari guru. Tanpa kode, aplikasi tetap terkunci sampai guru menutup sesi belajar.'),
+  el('p', { kelas: 'redup' }, penjelasan),
   masukan, galat,
   el('div', { kelas: 'baris' }, el('button', { kelas: 'tombol bahaya', type: 'submit' }, tombol), el('button', { kelas: 'tombol sekunder', type: 'button', onclick: kembali }, 'Batal'))));
   masukan.focus();

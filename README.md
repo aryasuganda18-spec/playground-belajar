@@ -111,3 +111,6 @@ Kebutuhan teknis: Capacitor 9 butuh Node 24 dan JDK 21 (sudah diatur di workflow
 1. Tanda tangani dengan keystore rilis sendiri (secrets `KEYSTORE_*` di GitHub), dan selalu pakai keystore yang sama.
 2. Tidak ada izin sensitif di manifest (hanya INTERNET).
 3. Jika masih diblokir karena reputasi baru, ajukan banding lewat formulir Play Protect Appeals sebagai aplikasi pendidikan.
+
+- Saat terkunci di HP sekolah (device owner), aplikasi tidak bisa di-uninstall; blokir dilepas saat kunci dibuka. Di HP pribadi, tidak ada cara resmi memblokir uninstall; selama sematan aktif siswa tidak bisa membuka Pengaturan/launcher.
+- Popup kode menyesuaikan kondisi: saat sudah login ("Keluar dari akun dan buka kunci") dan saat belum login ("Buka kunci aplikasi").

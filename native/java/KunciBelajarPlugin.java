@@ -58,6 +58,7 @@ public class KunciBelajarPlugin extends Plugin {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         kebijakan().setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_NONE);
                     }
+                    kebijakan().setUninstallBlocked(admin, getContext().getPackageName(), true);
                 }
                 activity.startLockTask();
                 lockTask = true;
@@ -79,6 +80,10 @@ public class KunciBelajarPlugin extends Plugin {
                 View dekor = activity.getWindow().getDecorView();
                 dekor.setOnSystemUiVisibilityChangeListener(null);
                 dekor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+                if (pemilikPerangkat()) {
+                    ComponentName admin = new ComponentName(getContext(), AdminPerangkat.class);
+                    kebijakan().setUninstallBlocked(admin, getContext().getPackageName(), false);
+                }
                 if (lockTask) activity.stopLockTask();
             } catch (Exception ignored) {
             }

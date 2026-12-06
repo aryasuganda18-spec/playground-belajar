@@ -116,12 +116,12 @@ try {
   await budi.screenshot({ path: '/tmp/e2e/budi-putus.png' });
   await klikTeks(budi, 'Masukkan kode rahasia');
   await budi.type('#penutup input', 'SALAHSALAH');
-  await klikTeks(budi, 'Keluar', '#penutup button');
+  await klikTeks(budi, 'Buka kunci dan keluar akun', '#penutup button');
   await teksAda(budi, 'Kode salah');
   cek('kode operator salah ditolak (luring)', true);
   await budi.$eval('#penutup input', (i) => { i.value = ''; });
   await budi.type('#penutup input', kodeOperator.toLowerCase());
-  await klikTeks(budi, 'Keluar', '#penutup button');
+  await klikTeks(budi, 'Buka kunci dan keluar akun', '#penutup button');
   await teksAda(budi, 'Atur alamat server');
   cek('kode operator benar melepas kunci dan logout paksa', true);
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
@@ -166,20 +166,20 @@ try {
   const ai = await guru.evaluate(() => 1);
   // tombol keluar siswa wajib kode rahasia
   await klikTeks(ani, 'Keluar');
-  await teksAda(ani, 'Keluar dari aplikasi');
+  await teksAda(ani, 'Keluar dari akun dan buka kunci');
   await ani.type('#penutup input', 'salah banget');
-  await klikTeks(ani, 'Keluar', '#penutup button');
+  await klikTeks(ani, 'Buka kunci dan keluar akun', '#penutup button');
   await teksAda(ani, 'Kode salah');
   cek('kode rahasia salah ditolak', true);
   await ani.click('#penutup input', { clickCount: 3 });
   await ani.type('#penutup input', 'SMP Sains 5500');
-  await klikTeks(ani, 'Keluar', '#penutup button');
+  await klikTeks(ani, 'Buka kunci dan keluar akun', '#penutup button');
   await teksAda(ani, 'NIS / ID pengguna');
   cek('kode rahasia benar membuka kunci dan keluar', true);
   // tombol kembali memunculkan popup
   await masuk(ani, '1001', '222222');
   await ani.evaluate(() => history.back());
-  await teksAda(ani, 'Keluar dari aplikasi');
+  await teksAda(ani, 'Keluar dari akun dan buka kunci');
   cek('tombol kembali memunculkan popup kode', true);
   await ani.screenshot({ path: '/tmp/e2e/ani-popup-keluar.png' });
   // guru menutup sesi: siswa keluar otomatis
