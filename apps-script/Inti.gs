@@ -295,6 +295,11 @@ function buatInti(env) {
     return { waktuServer: sekarang(), keluar: !!kick, sesi: pengguna.peran === 'siswa' ? sesiAktif() : true };
   };
 
+  aksi.laporLepas = function (pengguna, p) {
+    catat(pengguna.id, 'kunci_lepas', teksAman(p.ket, 100));
+    return { ok: true };
+  };
+
   aksi.sesiStatus = function () { return infoSesi(); };
 
   aksi.sesiBuka = function (pengguna, p) {
@@ -1016,7 +1021,7 @@ function buatInti(env) {
     return { log: env.db.baca('log').slice(-100).reverse() };
   };
 
-  var BEBAS_SESI = ['saya', 'denyut', 'sesiStatus', 'kodeTiket', 'kodePakai'];
+  var BEBAS_SESI = ['saya', 'laporLepas', 'denyut', 'sesiStatus', 'kodeTiket', 'kodePakai'];
 
   function tangani(badan) {
     try {

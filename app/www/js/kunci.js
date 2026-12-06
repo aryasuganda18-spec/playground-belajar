@@ -105,9 +105,6 @@ function pasang() {
   if (!plugin()) {
     tambah(document, 'visibilitychange', () => { if (document.hidden) k.pelanggaran += 1; });
   }
-  if (plugin()?.addListener) {
-    Promise.resolve(plugin().addListener('tombolDitekan', () => { if (k && penutup().querySelector('form') === null) dialogOperator(); })).then((h) => { if (h?.remove) k?.pelepas.push(() => h.remove()); });
-  }
   tambah(document, 'contextmenu', (e) => e.preventDefault());
   history.pushState({ kunci: 1 }, '');
   tambah(window, 'popstate', () => { history.pushState({ kunci: 1 }, ''); dialogOperator(); });
@@ -151,13 +148,11 @@ function tampilWajibKunci(cobaLagi, pesanGalat) {
   const w = penutup();
   w.hidden = false;
   ganti(w, el('div', { kelas: 'kartu penutup-isi' },
-    el('h2', {}, 'Aktifkan kunci aplikasi'),
-    el('p', {}, 'Aplikasi baru bisa dipakai setelah dikunci. Tombol Beranda, Terbaru, dan aplikasi lain akan diblokir. Untuk keluar, harus memasukkan kode rahasia.'),
-    langkah(['Tekan "Aktifkan kunci".', 'Di halaman Aksesibilitas, pilih "Playground Belajar - Kunci", lalu nyalakan dan setujui.', 'Kembali ke aplikasi. Kunci aktif otomatis.']),
-    el('p', { kelas: 'redup kecil' }, 'Kalau tombol nyala tidak bisa ditekan (abu-abu), buka Info aplikasi, tekan titik tiga di kanan atas, pilih "Izinkan pengaturan terbatas", lalu ulangi.'),
+    el('h2', {}, 'Kunci aplikasi'),
+    el('p', {}, 'Aplikasi baru bisa dipakai setelah dikunci di layar. Tombol Beranda dan Terbaru akan nonaktif. Untuk keluar, harus memasukkan kode rahasia.'),
+    langkah(['Tekan "Aktifkan kunci".', 'Android menampilkan dialog "Sematkan aplikasi" atau "Layar disematkan". Tekan Mulai / Dimengerti.']),
     k.pesanKunci ? el('p', { kelas: 'galat' }, k.pesanKunci) : null,
     el('button', { kelas: 'tombol besar', onclick: k.cobaLagi }, 'Aktifkan kunci'),
-    el('button', { kelas: 'tombol sekunder', onclick: () => plugin()?.bukaInfoAplikasi?.() }, 'Buka info aplikasi'),
     el('button', { kelas: 'tombol-teks', onclick: () => dialogOperator({ judul: 'Lanjut tanpa kunci?', penjelasan: 'Hanya guru yang boleh mengizinkan. Masukkan kode rahasia.', tombol: 'Lanjut tanpa kunci', hasil: () => { k.tanpaKunci = true; k.perluKunci = false; sembunyi(); k.lanjut?.(); } }) }, 'Saya guru / HP tidak bisa dikunci')));
 }
 
@@ -166,10 +161,7 @@ export async function pastikanTerkunci(opsi) {
   if (!plugin() || !k) return;
   const ini = k;
   const coba = async () => {
-    try {
-      const h = await plugin().mulai();
-      if (!h?.aksesibilitas) await plugin().bukaPengaturanAksesibilitas();
-    } catch (g) { tampilWajibKunci(coba, g.message); return; }
+    try { await plugin().mulai(); } catch (g) { tampilWajibKunci(coba, g.message); return; }
     await new Promise((r) => setTimeout(r, 800));
   };
   const batal = () => k !== ini || ini.tanpaKunci;
@@ -184,7 +176,11 @@ export async function pastikanTerkunci(opsi) {
   });
   const pantau = setInterval(async () => {
     if (batal()) { clearInterval(pantau); return; }
-    if (!(await statusKunci())) { ini.perluKunci = true; if (!ini.putus && penutup().hidden) tampilWajibKunci(coba, ''); }
+    if (!(await statusKunci())) {
+      if (!ini.perluKunci) panggil('laporLepas', { ket: 'sematan dilepas' }, { batas: 4000 }).catch(() => {});
+      ini.perluKunci = true;
+      if (!ini.putus && penutup().hidden) tampilWajibKunci(coba, '');
+    }
   }, 3000);
   ini.pelepas.push(() => clearInterval(pantau));
 }

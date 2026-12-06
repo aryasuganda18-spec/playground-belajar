@@ -5,10 +5,7 @@ import android.app.ActivityManager;
 import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Build;
-import android.provider.Settings;
 import android.view.View;
 import android.view.WindowManager;
 import com.getcapacitor.JSObject;
@@ -20,7 +17,6 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "KunciBelajar")
 public class KunciBelajarPlugin extends Plugin {
 
-    private static KunciBelajarPlugin ini;
     private boolean lockTask = false;
 
     private static final int BENDERA_IMERSIF = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
@@ -30,39 +26,12 @@ public class KunciBelajarPlugin extends Plugin {
             | View.SYSTEM_UI_FLAG_FULLSCREEN
             | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
 
-    @Override
-    public void load() {
-        ini = this;
-    }
-
-    static void lapor(String jenis) {
-        if (ini == null) return;
-        if (!KunciAksesibilitas.kunciAktif(ini.getContext())) return;
-        JSObject data = new JSObject();
-        data.put("jenis", jenis);
-        ini.notifyListeners("tombolDitekan", data);
-    }
-
     private DevicePolicyManager kebijakan() {
         return (DevicePolicyManager) getContext().getSystemService(Context.DEVICE_POLICY_SERVICE);
     }
 
     private boolean pemilikPerangkat() {
         return kebijakan().isDeviceOwnerApp(getContext().getPackageName());
-    }
-
-    private boolean aksesibilitasAktif() {
-        try {
-            String daftar = Settings.Secure.getString(getContext().getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-            if (daftar == null) return false;
-            ComponentName saya = new ComponentName(getContext(), KunciAksesibilitas.class);
-            for (String bagian : daftar.split(":")) {
-                ComponentName c = ComponentName.unflattenFromString(bagian);
-                if (c != null && c.equals(saya)) return true;
-            }
-        } catch (Exception ignored) {
-        }
-        return false;
     }
 
     private boolean lockTaskNyata() {
@@ -79,7 +48,6 @@ public class KunciBelajarPlugin extends Plugin {
         final Activity activity = getActivity();
         activity.runOnUiThread(() -> {
             try {
-                KunciAksesibilitas.setKunciAktif(getContext(), true);
                 activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_SECURE);
                 final View dekor = activity.getWindow().getDecorView();
                 dekor.setSystemUiVisibility(BENDERA_IMERSIF);
@@ -90,12 +58,11 @@ public class KunciBelajarPlugin extends Plugin {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         kebijakan().setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_NONE);
                     }
-                    activity.startLockTask();
-                    lockTask = true;
                 }
+                activity.startLockTask();
+                lockTask = true;
                 JSObject hasil = new JSObject();
-                hasil.put("aksesibilitas", aksesibilitasAktif());
-                hasil.put("mode", pemilikPerangkat() ? "penuh" : "aksesibilitas");
+                hasil.put("mode", pemilikPerangkat() ? "penuh" : "sematan");
                 call.resolve(hasil);
             } catch (Exception e) {
                 call.reject("Gagal mengunci: " + e.getMessage());
@@ -108,7 +75,6 @@ public class KunciBelajarPlugin extends Plugin {
         final Activity activity = getActivity();
         activity.runOnUiThread(() -> {
             try {
-                KunciAksesibilitas.setKunciAktif(getContext(), false);
                 activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_SECURE);
                 View dekor = activity.getWindow().getDecorView();
                 dekor.setOnSystemUiVisibilityChangeListener(null);
@@ -122,38 +88,10 @@ public class KunciBelajarPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void bukaPengaturanAksesibilitas(PluginCall call) {
-        try {
-            Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(i);
-            call.resolve();
-        } catch (Exception e) {
-            call.reject(e.getMessage());
-        }
-    }
-
-    @PluginMethod
-    public void bukaInfoAplikasi(PluginCall call) {
-        try {
-            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(i);
-            call.resolve();
-        } catch (Exception e) {
-            call.reject(e.getMessage());
-        }
-    }
-
-    @PluginMethod
     public void status(PluginCall call) {
-        boolean aksesibilitas = aksesibilitasAktif();
-        boolean penuh = pemilikPerangkat() && lockTaskNyata();
-        boolean aktif = KunciAksesibilitas.kunciAktif(getContext());
         JSObject hasil = new JSObject();
         hasil.put("pemilikPerangkat", pemilikPerangkat());
-        hasil.put("aksesibilitas", aksesibilitas);
-        hasil.put("terkunci", aktif && (aksesibilitas || penuh));
+        hasil.put("terkunci", lockTaskNyata());
         call.resolve(hasil);
     }
 }

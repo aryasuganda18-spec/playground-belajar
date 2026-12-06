@@ -96,12 +96,18 @@ Kebutuhan teknis: Capacitor 9 butuh Node 24 dan JDK 21 (sudah diatur di workflow
 1. Apps Script: ganti isi `Code.gs`, `Inti.gs`, `Kripto.gs` dengan versi baru → Deploy → Kelola deployment → ikon pensil → Versi baru → Deploy (URL tetap).
 2. Repo: `git add -A && git commit -m "ui baru" && git push`, lalu jalankan ulang workflow Build APK dan pasang APK baru.
 
-## Sesi belajar & kunci (v7)
+## Sesi belajar & kunci (v8, memakai API resmi Android)
 
-- Saat aplikasi dibuka, siswa wajib mengaktifkan kunci: aplikasi membuka pengaturan Aksesibilitas, siswa menyalakan "Playground Belajar - Kunci", lalu kembali. Tanpa itu login tidak muncul.
-- Selama terkunci: bilah navigasi/status disembunyikan; Beranda, Terbaru, notifikasi, dan aplikasi lain langsung dikembalikan ke aplikasi dan memunculkan popup kode rahasia. Tombol Kembali dan tombol Keluar juga meminta kode.
-- Guru/admin yang login otomatis melepas kunci. Kunci siswa juga lepas saat guru menekan **Akhiri sesi hari ini** (siswa keluar otomatis) atau sesi belum dibuka.
-- Android 13+ untuk APK di luar Play Store: tombol Aksesibilitas bisa abu-abu. Buka Info aplikasi, titik tiga, **Izinkan pengaturan terbatas**, lalu coba lagi.
+- Kunci memakai **Lock Task Mode** resmi (`startLockTask`), tanpa AccessibilityService, tanpa overlay, tanpa izin sensitif, supaya tidak dicurigai Play Protect.
+- Saat aplikasi dibuka, siswa menekan **Aktifkan kunci** dan menyetujui dialog "Sematkan aplikasi". Beranda/Terbaru jadi nonaktif. Tombol Kembali dan Keluar meminta kode rahasia.
+- Jika siswa melepas sematan (tahan dua tombol), aplikasi menutup layar dengan "Aktifkan kunci" lagi dan mencatat `kunci_lepas` di Log (menu Admin → Log). Di HP pribadi, pelepasan sematan tidak bisa dicegah, hanya dideteksi.
+- **HP sekolah:** jalankan sekali `adb shell dpm set-device-owner id.my.smpsainslis.belajar/.AdminPerangkat` sebelum dibagikan. Setelah itu kunci penuh tanpa dialog dan tidak bisa dilepas siswa.
+- Guru/admin yang login otomatis melepas kunci. Kunci siswa lepas saat guru menekan **Akhiri sesi hari ini** atau saat sesi belum dibuka.
 - Mengganti kode rahasia: `node scripts/buat-hash-kode.mjs "kode baru"`, tempel hasilnya ke `HASH_KODE_KELUAR` di `app/www/js/kodekeluar.js`.
-- Batas: tombol Daya (matikan HP) tidak bisa diblokir aplikasi biasa. Kunci penuh hanya via mode pemilik perangkat (`adb shell dpm set-device-owner id.my.smpsainslis.belajar/.AdminPerangkat`).
-- Buka sesi: guru/admin menekan **Buka sesi belajar** (atau membuat kuis live). Header menampilkan versi server (`server v6-sesi`).
+- Buka sesi: guru/admin menekan **Buka sesi belajar** (atau membuat kuis live). Header menampilkan versi server.
+
+## Agar APK tidak diblokir Play Protect
+
+1. Tanda tangani dengan keystore rilis sendiri (secrets `KEYSTORE_*` di GitHub), dan selalu pakai keystore yang sama.
+2. Tidak ada izin sensitif di manifest (hanya INTERNET).
+3. Jika masih diblokir karena reputasi baru, ajukan banding lewat formulir Play Protect Appeals sebagai aplikasi pendidikan.
