@@ -13,7 +13,8 @@ Aksi lain (tugas, materi, AI, berkas, admin) masih memanggil Apps Script lewat `
    Email: `admin@sekolah.local`, password: `pin:` + PIN pilihanmu (contoh `pin:482913`). Centang Auto Confirm User.
 2. SQL Editor, jalankan (ganti UUID dengan id user tadi):
    `insert into profiles(id,nis,nama,peran) values('UUID-DARI-DASHBOARD','admin','Admin Sekolah','admin');`
-3. Login di aplikasi dengan ID `admin` dan PIN `482913` (tanpa `pin:`; aplikasi menambah awalan sendiri).
+3. Login staf (guru/admin): email sekolah + kata sandi apa adanya (tanpa `pin:`). Login siswa: NIS + PIN (aplikasi menambah `pin:` sendiri; di Supabase password siswa = `pin:` + PIN, email = `NIS@sekolah.local`).
+Admin saat ini: `aryasuganda@smpsains.com` (profil nis `admin`).
 Akun guru dan siswa dibuat dengan cara sama (peran `guru` / `siswa`, nis = ID login). Impor massal butuh Edge Function `impor-akun` (belum dibuat).
 
 ## Keamanan

@@ -8,6 +8,15 @@
   <link rel="stylesheet" href="css/tema.css">
 </head>
 <body>
+<script>
+  // Bila ada file gagal dimuat, tampilkan galatnya di layar (bukan layar kosong).
+  addEventListener('error', function (e) {
+    var t = (e.message || (e.target && (e.target.src || e.target.href)) || 'galat tidak dikenal');
+    var d = document.getElementById('app') || document.body;
+    d.innerHTML = '<pre style="white-space:pre-wrap;padding:16px;color:#fff;font:14px monospace">Aplikasi gagal dimuat:\n' + t + '</pre>';
+  }, true);
+</script>
+
   <div id="app"></div>
   <div id="modal" class="lapisan" hidden></div>
   <div id="penutup" class="lapisan" hidden></div>

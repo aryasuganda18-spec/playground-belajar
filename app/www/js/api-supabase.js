@@ -1,6 +1,6 @@
 // Menerjemahkan aksi lama (panggil('kuisGabung', ...)) menjadi panggilan Supabase.
 // UI tidak berubah: bentuk data yang dikembalikan sama dengan server Apps Script.
-import { SUPABASE_URL, SUPABASE_KEY, DOMAIN_EMAIL, AWALAN_PIN } from './konfig.js';
+import { SUPABASE_URL, SUPABASE_KEY, DOMAIN_EMAIL, AWALAN_PIN } from './konfig-supabase.js';
 import { GalatApi } from './api.js';
 
 // Saklar untuk tes lama (mock Apps Script): localStorage.backend = 'lama'
@@ -75,7 +75,9 @@ const id = (d) => ({ p_id: d.id });
 const PETA = {
   async masuk({ id: nis, pin }) {
     try {
-      const j = await req('/auth/v1/token?grant_type=password', { badan: { email: String(nis).trim().toLowerCase() + DOMAIN_EMAIL, password: AWALAN_PIN + String(pin) } });
+      // Staf (guru/admin) masuk dengan email sekolah + kata sandi apa adanya; siswa dengan NIS + PIN (awalan ditambah otomatis)
+      const id = String(nis).trim().toLowerCase(), staf = id.includes('@');
+      const j = await req('/auth/v1/token?grant_type=password', { badan: { email: staf ? id : id + DOMAIN_EMAIL, password: staf ? String(pin) : AWALAN_PIN + String(pin) } });
       T.simpan(j);
     } catch (e) {
       if (e instanceof GalatApi) throw e;
