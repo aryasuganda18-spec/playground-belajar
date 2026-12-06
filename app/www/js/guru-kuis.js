@@ -39,7 +39,7 @@ async function tuanRumah(isi, ctx, id) {
 
   function gambar() {
     const s = terakhir;
-    const kunci = JSON.stringify([s.fase, s.indeks, s.peserta.map((p) => [p.u, p.terhubung, p.sudahJawab, p.skor])]);
+    const kunci = JSON.stringify([s.fase, s.indeks, s.peserta.map((p) => [p.u, p.terhubung, p.sudahJawab, p.skor, p.terkunci])]);
     if (kunci === kunciGambar) return;
     kunciGambar = kunci;
     const terhubung = s.peserta.filter((p) => p.terhubung).length;
@@ -59,7 +59,7 @@ async function tuanRumah(isi, ctx, id) {
         so.jenis === 'pg' ? el('ol', { type: 'A' }, so.opsi.map((o, i) => el('li', { kelas: i === so.kunci ? 'sukses' : '' }, o))) : el('p', { kelas: 'sukses' }, 'Kunci: ' + [].concat(so.kunci).join(' / ')),
         s.fase === 'soal' ? el('p', { kelas: 'redup' }, `${menjawab} dari ${terhubung} siswa terhubung sudah menjawab.`) : null) : null,
       s.fase === 'selesai' ? kartu('Peringkat akhir', el('ol', { kelas: 'daftar peringkat' }, (s.akhir || []).map((x) => el('li', {}, x.nama, el('b', {}, x.skor)))), el('button', { kelas: 'tombol sekunder', onclick: () => ekspor(id) }, 'Ekspor nilai (Excel)')) : null,
-      kartu(`Peserta (${terhubung}/${s.peserta.length} terhubung)`, s.peserta.length ? el('ul', { kelas: 'daftar' }, s.peserta.map((p) => el('li', {}, el('span', {}, p.nama, ' ', el('span', { kelas: `lencana ${p.terhubung ? 'ok' : 'waspada'}` }, p.terhubung ? (p.sudahJawab ? 'sudah jawab' : 'terhubung') : 'terputus')),
+      kartu(`Peserta (${terhubung}/${s.peserta.length} terhubung)`, s.peserta.length ? el('ul', { kelas: 'daftar' }, s.peserta.map((p) => el('li', {}, el('span', {}, p.nama, ' ', el('span', { kelas: `lencana ${p.terhubung ? 'ok' : 'waspada'}` }, p.terhubung ? (p.sudahJawab ? 'sudah jawab' : 'terhubung') : 'terputus'), p.terhubung && !p.terkunci ? el('span', { kelas: 'lencana waspada' }, 'kunci lepas') : null),
         el('span', { kelas: 'baris' }, el('b', {}, p.skor), el('button', { kelas: 'tombol-teks', onclick: () => panggil('keluarkan', { siswa: p.u }).then(() => toast(`${p.nama} dikeluarkan.`, 'sukses')) }, 'Keluarkan'))))) : el('p', { kelas: 'redup' }, 'Belum ada yang masuk. Pastikan siswa mengetik kode di atas.')));
   }
 

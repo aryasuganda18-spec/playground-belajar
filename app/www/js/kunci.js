@@ -87,7 +87,7 @@ async function denyut() {
   if (!k) return;
   const ini = k;
   try {
-    const h = await panggil('denyut', {}, { batas: 4000 });
+    const h = await panggil('denyut', { terkunci: plugin() ? !(k.perluKunci || k.tanpaKunci) : true }, { batas: 4000 });
     if (k !== ini) return;
     k.gagal = 0;
     if (k.putus) { k.putus = false; sembunyi(); }
@@ -177,10 +177,11 @@ export async function pastikanTerkunci(opsi) {
   const pantau = setInterval(async () => {
     if (batal()) { clearInterval(pantau); return; }
     if (!(await statusKunci())) {
+      plugin().mulai().catch(() => {});
       if (!ini.perluKunci) panggil('laporLepas', { ket: 'sematan dilepas' }, { batas: 4000 }).catch(() => {});
       ini.perluKunci = true;
       if (!ini.putus && penutup().hidden) tampilWajibKunci(coba, '');
     }
-  }, 3000);
+  }, 1000);
   ini.pelepas.push(() => clearInterval(pantau));
 }

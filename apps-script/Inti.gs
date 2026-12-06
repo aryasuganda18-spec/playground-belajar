@@ -290,6 +290,7 @@ function buatInti(env) {
 
   aksi.denyut = function (pengguna, p) {
     env.cache.simpan('ping:' + pengguna.id, sekarang(), 120);
+    if (pengguna.peran === 'siswa') env.cache.simpan('kunci:' + pengguna.id, p && p.terkunci === false ? 0 : 1, 120);
     var kick = env.cache.ambil('kick:' + pengguna.id);
     if (kick) env.cache.hapus('kick:' + pengguna.id);
     return { waktuServer: sekarang(), keluar: !!kick, sesi: pengguna.peran === 'siswa' ? sesiAktif() : true };
@@ -657,7 +658,7 @@ function buatInti(env) {
       sisaMs: k.fase === 'soal' ? Math.max(0, k.mulai + k.durasi * 1000 - sekarang()) : 0,
       soal: soal, hasil: k.hasil, akhir: k.akhir || null,
       peserta: k.peserta.map(function (x) {
-        return { u: x.u, nama: x.nama, terhubung: terhubung(k.id, x.u), sudahJawab: soal && k.fase === 'soal' ? !!env.cache.ambil('j:' + k.id + ':' + k.indeks + ':' + x.u) : false, skor: k.skor[x.u] || 0 };
+        return { u: x.u, nama: x.nama, terhubung: terhubung(k.id, x.u), terkunci: env.cache.ambil('kunci:' + x.u) !== 0, sudahJawab: soal && k.fase === 'soal' ? !!env.cache.ambil('j:' + k.id + ':' + k.indeks + ':' + x.u) : false, skor: k.skor[x.u] || 0 };
       })
     };
   };
