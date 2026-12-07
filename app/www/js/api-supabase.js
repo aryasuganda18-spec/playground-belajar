@@ -101,10 +101,13 @@ const PETA = {
     return { token: 'sb', ...(await profilDanKonfig()) };
   },
   saya: () => profilDanKonfig(),
-  sesiStatus: () => rpc('sesi_status'),
-  sesiBuka: (d) => rpc('sesi_buka', { p_jam: d.jam, p_kelas: d.kelas ?? null }),
-  sesiTutup: (d) => rpc('sesi_tutup', { p_kelas: d.kelas ?? null }),
-  denyut: (d) => rpc('denyut', { p_terkunci: d && d.terkunci === false ? false : true }),
+  kunciPasang: (d) => rpc('kunci_pasang', { p_kelas: d.kelas, p_mapel: d.mapel ?? null, p_menit: d.menit ?? 60 }),
+  kunciLepas: (d) => rpc('kunci_lepas', { p_kelas: d.kelas }),
+  kunciSemua: (d) => rpc('kunci_semua', { p_menit: d.menit ?? 60, p_mapel: d.mapel ?? null }),
+  kunciLepasSemua: () => rpc('kunci_lepas_semua'),
+  kunciRingkas: () => rpc('kunci_ringkas'),
+  kunciHadir: (d) => rpc('kunci_hadir', { p_kelas: d.kelas }),
+  denyut: (d) => rpc('denyut', { p_terkunci: !!(d && d.terkunci), p_hadir: !(d && d.hadir === false) }),
   laporLepas: (d) => rpc('lapor_lepas', { p_ket: d && d.ket }),
   keluarkan: (d) => rpc('keluarkan', { p_nis: d.siswa || d.id || d.u }),
   paketSimpan: (d) => rpc('paket_simpan', { p: d }),
@@ -141,12 +144,11 @@ const PETA = {
   operatorDaftarKode: () => rpc('operator_daftar_kode'),
   kodeTiket: () => rpc('kode_tiket'),
   kodePakai: (d) => rpc('kode_pakai', { p: d }),
-  // Kelas dan pengampu
+  // Kelas (guru tidak terikat kelas: guru berganti kelas tiap mapel)
   kelasSemua: () => rpc('kelas_semua'),
   kelasBuat: (d) => rpc('kelas_buat', { p_nama: d.nama }),
   kelasUbah: (d) => rpc('kelas_ubah', { p_id: d.id, p_nama: d.nama }),
   kelasHapus: (d) => rpc('kelas_hapus', { p_id: d.id }),
-  pengampuSimpan: (d) => rpc('pengampu_simpan', { p_nis: d.nis, p_kelas: d.kelas }),
   // Kunci API dan kode pendaftaran (hanya tulis; tidak pernah dibaca kembali)
   rahasiaSimpan: (d) => rpc('rahasia_simpan', { p_kunci: d.kunci, p_nilai: d.nilai }),
   // Fungsi server (butuh hak khusus): akun dan AI
@@ -157,6 +159,7 @@ const PETA = {
   penggunaPin: (d) => edge('penggunaPin', d),
   penggunaUbah: (d) => edge('penggunaUbah', d),
   penggunaHapus: (d) => edge('penggunaHapus', d),
+  aiUji: () => edge('aiUji', {}),
   aiBuatSoal: (d) => edge('aiBuatSoal', d),
   aiCariSumber: (d) => edge('aiCariSumber', d),
   aiNilai: (d) => edge('aiNilai', d),

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/*.test.js",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test test/*.test.js",
     "sinkron": "node scripts/sinkron-web.mjs",
     "android:tambah": "npx cap add android && node scripts/patch-android.mjs",
     "android:sync": "npx cap sync android && node scripts/patch-android.mjs"

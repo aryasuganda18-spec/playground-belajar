@@ -1,20 +1,27 @@
-import { el, ganti, langkah } from './dom.js';
+import { el, ganti, langkah, toast } from './dom.js';
 import { panggil, sesi } from './api.js';
 import { cocokKode } from './sha256.js';
 import { kodeKeluarBenar } from './kodekeluar.js';
 
+// Model kunci: aplikasi bebas sampai guru menekan Kunci untuk kelas siswa.
+// Selama siswa berada di halaman siswa, aplikasi mengirim denyut tiap beberapa detik (sekaligus menjadi "hadir"
+// di layar guru) dan menerima perintah kunci/buka dari server. Kunci layar baru dipasang setelah server memerintahkan.
 const INTERVAL_MS = Number(localStorage.getItem('denyutMs')) || 5000;
 const GAGAL_PUTUS = 3;
 const TIKET = 'tiketKode';
 const TERTUNDA = 'kodeTertunda';
 
-let k = null;
+let p = null; // kehadiran di halaman siswa
+let kunci = null; // ada hanya selagi guru mengunci kelas ini
+
 const penutup = () => document.getElementById('penutup');
 const plugin = () => window.Capacitor?.Plugins?.KunciBelajar;
-
-const baca = (kunci, cadangan) => {
-  try { return JSON.parse(localStorage.getItem(kunci)) ?? cadangan; } catch { return cadangan; }
+const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
+const baca = (nama, cadangan) => {
+  try { return JSON.parse(localStorage.getItem(nama)) ?? cadangan; } catch { return cadangan; }
 };
+
+export const kunciAktif = () => kunci !== null;
 
 export async function muatTiket() {
   try {
@@ -32,15 +39,11 @@ export async function kirimKodeTertunda() {
   localStorage.setItem(TERTUNDA, JSON.stringify(sisa));
 }
 
-export const kunciAktif = () => k !== null;
-
-function tampilPutus() {
-  const w = penutup();
-  w.hidden = false;
-  ganti(w, el('div', { kelas: 'kartu penutup-isi' },
-    el('h2', {}, 'Koneksi terputus'),
-    el('p', {}, 'Perangkat terkunci sampai tersambung lagi. Jangan tutup aplikasi. Bila ada masalah, minta kode rahasia ke guru.'),
-    el('button', { kelas: 'tombol sekunder', onclick: dialogOperator }, 'Masukkan kode rahasia')));
+function lencana() {
+  const e = document.getElementById('lencana-kunci');
+  if (!e) return;
+  e.hidden = !kunci;
+  e.textContent = kunci ? 'Terkunci' + (kunci.info?.mapel ? ' · ' + kunci.info.mapel : '') : '';
 }
 
 function sembunyi() {
@@ -48,19 +51,21 @@ function sembunyi() {
   penutup().replaceChildren();
 }
 
+function tampilPutus() {
+  const w = penutup();
+  w.hidden = false;
+  ganti(w, el('div', { kelas: 'kartu penutup-isi' },
+    el('h2', {}, 'Koneksi terputus'),
+    el('p', {}, 'Perangkat tetap terkunci sampai tersambung lagi. Jangan tutup aplikasi. Bila ada masalah, minta kode rahasia ke guru.'),
+    el('button', { kelas: 'tombol sekunder', onclick: () => dialogOperator() }, 'Masukkan kode rahasia')));
+}
+
 function teksKeluar() {
   const akun = sesi.ambil()?.pengguna;
-  if (akun) {
-    return {
-      judul: 'Keluar dari akun dan buka kunci',
-      penjelasan: `Kamu sedang masuk sebagai ${akun.nama}. Dengan kode rahasia dari guru, kunci dibuka dan akun ini dikeluarkan. Tanpa kode, aplikasi tetap terkunci sampai guru menutup sesi belajar.`,
-      tombol: 'Buka kunci dan keluar akun'
-    };
-  }
   return {
-    judul: 'Buka kunci aplikasi',
-    penjelasan: 'Aplikasi sedang terkunci dan belum ada akun yang masuk. Masukkan kode rahasia dari guru untuk membuka kunci.',
-    tombol: 'Buka kunci'
+    judul: 'Keluar dari akun dan buka kunci',
+    penjelasan: `${akun ? `Kamu masuk sebagai ${akun.nama}. ` : ''}Dengan kode rahasia dari guru, kunci dibuka dan akun ini dikeluarkan. Tanpa kode, aplikasi tetap terkunci sampai guru membuka kunci kelas.`,
+    tombol: 'Buka kunci dan keluar akun'
   };
 }
 
@@ -69,7 +74,8 @@ export function dialogOperator(opsi = {}) {
   const { judul = awal.judul, penjelasan = awal.penjelasan, tombol = awal.tombol, hasil } = opsi;
   const galat = el('p', { kelas: 'galat', role: 'alert' });
   const masukan = el('input', { type: 'text', autocomplete: 'off', autocapitalize: 'none', placeholder: 'Kode rahasia' });
-  const kembali = () => (k?.putus ? tampilPutus() : (k?.perluKunci ? tampilWajibKunci() : sembunyi()));
+  const kembali = () => (p?.putus ? tampilPutus() : (kunci?.perluKunci ? tampilWajibKunci() : sembunyi()));
+  const keluarAkun = () => { const aksi = p?.ketikaLogoutPaksa; selesaiKunci(); aksi?.(); };
   const w = penutup();
   w.hidden = false;
   ganti(w, el('form', {
@@ -78,9 +84,7 @@ export function dialogOperator(opsi = {}) {
       e.preventDefault();
       if (kodeKeluarBenar(masukan.value)) {
         if (hasil) { sembunyi(); hasil(); return; }
-        const aksi = k?.ketikaLogoutPaksa;
-        selesaiKunci('kode_rahasia');
-        aksi?.();
+        keluarAkun();
         return;
       }
       const { tiket = [] } = baca(TIKET, {});
@@ -89,9 +93,7 @@ export function dialogOperator(opsi = {}) {
       localStorage.setItem(TERTUNDA, JSON.stringify([...baca(TERTUNDA, []), { id: cocok.id, kode: masukan.value, luring: true, token: sesi.ambil()?.token }]));
       kirimKodeTertunda();
       if (hasil) { sembunyi(); hasil(); return; }
-      const aksi = k?.ketikaLogoutPaksa;
-      selesaiKunci('kode_operator');
-      aksi?.();
+      keluarAkun();
     }
   },
   el('h2', {}, judul),
@@ -101,105 +103,118 @@ export function dialogOperator(opsi = {}) {
   masukan.focus();
 }
 
-async function denyut() {
-  if (!k) return;
-  const ini = k;
-  try {
-    const h = await panggil('denyut', { terkunci: plugin() ? !(k.perluKunci || k.tanpaKunci) : true }, { batas: 4000 });
-    if (k !== ini) return;
-    k.gagal = 0;
-    if (k.putus) { k.putus = false; sembunyi(); }
-    if (h.sesi === false) { const aksi = k.ketikaLogoutPaksa; selesaiKunci('sesi_tutup'); window.dispatchEvent(new Event('sesi-tutup')); aksi?.(); return; }
-    if (h.keluar) { const aksi = k.ketikaLogoutPaksa; selesaiKunci('dikeluarkan'); aksi?.(); }
-  } catch (g) {
-    if (k !== ini || !g.jaringan) return;
-    k.gagal += 1;
-    if (k.gagal >= GAGAL_PUTUS && !k.putus) { k.putus = true; tampilPutus(); }
-  }
-}
-
-function pasang() {
-  const tambah = (s, n, f) => { s.addEventListener(n, f); k.pelepas.push(() => s.removeEventListener(n, f)); };
-  if (!plugin()) {
-    tambah(document, 'visibilitychange', () => { if (document.hidden) k.pelanggaran += 1; });
-  }
-  tambah(document, 'contextmenu', (e) => e.preventDefault());
-  history.pushState({ kunci: 1 }, '');
-  tambah(window, 'popstate', () => { history.pushState({ kunci: 1 }, ''); dialogOperator(); });
-  tambah(window, 'beforeunload', (e) => { e.preventDefault(); e.returnValue = ''; });
-}
-
-export async function mulaiKunci({ ketikaLogoutPaksa, denyut: pakaiDenyut = true } = {}) {
-  if (!k) {
-    k = { gagal: 0, putus: false, pelanggaran: 0, pelepas: [], ketikaLogoutPaksa };
-    pasang();
-    try { await plugin()?.mulai(); } catch { /* tanpa plugin: hanya pantau denyut */ }
-  }
-  if (ketikaLogoutPaksa) k.ketikaLogoutPaksa = ketikaLogoutPaksa;
-  if (pakaiDenyut && !k.pewaktu) {
-    await muatTiket();
-    kirimKodeTertunda();
-    k.pewaktu = setInterval(denyut, INTERVAL_MS);
-    k.pewaktuTiket = setInterval(muatTiket, 300000);
-    denyut();
-  }
-}
-
-export function selesaiKunci() {
-  if (!k) return;
-  const { pelepas, pewaktu, pewaktuTiket } = k;
-  k = null;
-  clearInterval(pewaktu);
-  clearInterval(pewaktuTiket);
-  pelepas.forEach((f) => f());
-  sembunyi();
-  plugin()?.selesai?.().catch?.(() => {});
+function tampilWajibKunci(cobaLagi, pesanGalat) {
+  if (!kunci) return;
+  if (cobaLagi) kunci.cobaLagi = cobaLagi;
+  if (pesanGalat !== undefined) kunci.pesanKunci = pesanGalat;
+  const w = penutup();
+  w.hidden = false;
+  ganti(w, el('div', { kelas: 'kartu penutup-isi' },
+    el('h2', {}, 'Guru mengunci kelas ini'),
+    el('p', {}, 'Aplikasi dikunci di layar sampai guru membuka kunci. Tombol Beranda dan Terbaru akan nonaktif. Untuk keluar lebih awal, perlu kode rahasia.'),
+    langkah(['Tekan "Aktifkan kunci".', 'Android menampilkan dialog "Sematkan aplikasi" atau "Layar disematkan". Tekan Mulai / Dimengerti.']),
+    kunci.pesanKunci ? el('p', { kelas: 'galat' }, kunci.pesanKunci) : null,
+    el('button', { kelas: 'tombol besar', onclick: () => kunci?.cobaLagi?.() }, 'Aktifkan kunci'),
+    el('button', { kelas: 'tombol-teks', onclick: () => dialogOperator({ judul: 'Lanjut tanpa kunci?', penjelasan: 'Hanya guru yang boleh mengizinkan. Masukkan kode rahasia.', tombol: 'Lanjut tanpa kunci', hasil: () => { if (kunci) { kunci.tanpaKunci = true; kunci.perluKunci = false; } sembunyi(); } }) }, 'Perangkat ini tidak bisa dikunci')));
 }
 
 const statusKunci = async () => {
   try { return !!(await plugin().status()).terkunci; } catch { return false; }
 };
 
-function tampilWajibKunci(cobaLagi, pesanGalat) {
-  if (cobaLagi) k.cobaLagi = cobaLagi;
-  if (pesanGalat !== undefined) k.pesanKunci = pesanGalat;
-  const w = penutup();
-  w.hidden = false;
-  ganti(w, el('div', { kelas: 'kartu penutup-isi' },
-    el('h2', {}, 'Kunci aplikasi'),
-    el('p', {}, 'Aplikasi baru bisa dipakai setelah dikunci di layar. Tombol Beranda dan Terbaru akan nonaktif. Untuk keluar, harus memasukkan kode rahasia.'),
-    langkah(['Tekan "Aktifkan kunci".', 'Android menampilkan dialog "Sematkan aplikasi" atau "Layar disematkan". Tekan Mulai / Dimengerti.']),
-    k.pesanKunci ? el('p', { kelas: 'galat' }, k.pesanKunci) : null,
-    el('button', { kelas: 'tombol besar', onclick: k.cobaLagi }, 'Aktifkan kunci'),
-    el('button', { kelas: 'tombol-teks', onclick: () => dialogOperator({ judul: 'Lanjut tanpa kunci?', penjelasan: 'Hanya guru yang boleh mengizinkan. Masukkan kode rahasia.', tombol: 'Lanjut tanpa kunci', hasil: () => { k.tanpaKunci = true; k.perluKunci = false; sembunyi(); k.lanjut?.(); } }) }, 'Saya guru / HP tidak bisa dikunci')));
+function pasangPenjaga(ini) {
+  const tambah = (s, n, f) => { s.addEventListener(n, f); ini.pelepas.push(() => s.removeEventListener(n, f)); };
+  tambah(document, 'contextmenu', (e) => e.preventDefault());
+  history.pushState({ kunci: 1 }, '');
+  tambah(window, 'popstate', () => { history.pushState({ kunci: 1 }, ''); dialogOperator(); });
+  tambah(window, 'beforeunload', (e) => { e.preventDefault(); e.returnValue = ''; });
 }
 
-export async function pastikanTerkunci(opsi) {
-  await mulaiKunci(opsi);
-  if (!plugin() || !k) return;
-  const ini = k;
+async function pasangKunci(info) {
+  const ini = { info, pelepas: [], perluKunci: false, tanpaKunci: false };
+  kunci = ini;
+  pasangPenjaga(ini);
+  lencana();
+  toast(`Kelas dikunci${info.guru ? ' oleh ' + info.guru : ''}${info.mapel ? ' (' + info.mapel + ')' : ''}.`, 'sukses');
+  if (!plugin()) return; // di peramban tanpa plugin: hanya penanda dan penjaga tombol kembali
   const coba = async () => {
     try { await plugin().mulai(); } catch (g) { tampilWajibKunci(coba, g.message); return; }
-    await new Promise((r) => setTimeout(r, 800));
+    await tunggu(800);
   };
-  const batal = () => k !== ini || ini.tanpaKunci;
+  await coba();
+  if (kunci !== ini) return;
   if (!(await statusKunci())) { ini.perluKunci = true; tampilWajibKunci(coba, ''); }
-  await new Promise((selesai) => {
-    const t = setInterval(async () => {
-      if (batal()) { clearInterval(t); selesai(); return; }
-      if (await statusKunci()) { ini.perluKunci = false; if (!ini.putus) sembunyi(); clearInterval(t); selesai(); }
-    }, 1000);
-    ini.pelepas.push(() => { clearInterval(t); selesai(); });
-    ini.lanjut = () => { clearInterval(t); selesai(); };
-  });
-  const pantau = setInterval(async () => {
-    if (batal()) { clearInterval(pantau); return; }
-    if (!(await statusKunci())) {
-      plugin().mulai().catch(() => {});
-      if (!ini.perluKunci) panggil('laporLepas', { ket: 'sematan dilepas' }, { batas: 4000 }).catch(() => {});
-      ini.perluKunci = true;
-      if (!ini.putus && penutup().hidden) tampilWajibKunci(coba, '');
+  ini.pantau = setInterval(async () => {
+    if (kunci !== ini) { clearInterval(ini.pantau); return; }
+    if (ini.tanpaKunci) return;
+    if (await statusKunci()) {
+      if (ini.perluKunci) { ini.perluKunci = false; if (!p?.putus) sembunyi(); }
+      return;
     }
+    plugin().mulai().catch(() => {});
+    if (!ini.perluKunci) panggil('laporLepas', { ket: 'sematan dilepas' }, { batas: 4000 }).catch(() => {});
+    ini.perluKunci = true;
+    if (!p?.putus && penutup().hidden) tampilWajibKunci(coba, '');
   }, 1000);
-  ini.pelepas.push(() => clearInterval(pantau));
+}
+
+function lepasKunci(diam = false) {
+  if (!kunci) return;
+  const { pelepas, pantau } = kunci;
+  clearInterval(pantau);
+  pelepas.forEach((f) => f());
+  kunci = null;
+  sembunyi();
+  lencana();
+  plugin()?.selesai?.().catch?.(() => {});
+  if (!diam) toast('Kunci dibuka. Kamu boleh memakai aplikasi lain.', 'sukses');
+}
+
+const kunciNyata = () => !!kunci && !kunci.perluKunci && !kunci.tanpaKunci;
+
+async function denyut() {
+  if (!p) return;
+  const ini = p;
+  try {
+    const h = await panggil('denyut', { terkunci: kunciNyata(), hadir: true }, { batas: 4000 });
+    if (p !== ini) return;
+    ini.gagal = 0;
+    if (ini.putus) { ini.putus = false; if (kunci?.perluKunci) tampilWajibKunci(); else sembunyi(); }
+    if (h.keluar) { const aksi = ini.ketikaLogoutPaksa; selesaiKunci(); aksi?.(); return; }
+    if (h.kunci && !kunci) await pasangKunci(h);
+    else if (!h.kunci && kunci) lepasKunci();
+    else if (kunci) { kunci.info = h; lencana(); }
+  } catch (g) {
+    if (p !== ini || !g.jaringan) return;
+    ini.gagal += 1;
+    if (kunci && ini.gagal >= GAGAL_PUTUS && !ini.putus) { ini.putus = true; tampilPutus(); }
+  }
+}
+
+// Dipanggil saat siswa berada di halaman siswa. Aman dipanggil berulang.
+export function mulaiPresensi({ ketikaLogoutPaksa } = {}) {
+  if (p) { if (ketikaLogoutPaksa) p.ketikaLogoutPaksa = ketikaLogoutPaksa; return; }
+  p = { gagal: 0, putus: false, ketikaLogoutPaksa };
+  muatTiket();
+  kirimKodeTertunda();
+  p.pewaktu = setInterval(denyut, INTERVAL_MS);
+  p.pewaktuTiket = setInterval(muatTiket, 300000);
+  const saatTampil = () => { if (!document.hidden) denyut(); };
+  document.addEventListener('visibilitychange', saatTampil);
+  p.lepasTampil = () => document.removeEventListener('visibilitychange', saatTampil);
+  denyut();
+}
+
+// Dipanggil saat keluar akun, atau ketika bukan siswa. Melepas kunci dan menandai tidak hadir.
+export function selesaiKunci() {
+  if (p) {
+    clearInterval(p.pewaktu);
+    clearInterval(p.pewaktuTiket);
+    p.lepasTampil?.();
+    p = null;
+    if (sesi.ambil()) panggil('denyut', { terkunci: false, hadir: false }, { batas: 3000 }).catch(() => {});
+  }
+  lepasKunci(true);
+  sembunyi();
+  lencana();
 }

@@ -22,7 +22,6 @@ export async function panggil(aksi, data = {}) {
     return await jalankan(aksi, data);
   } catch (e) {
     if (e.kode === 'TOKEN') { sesi.hapus(); window.dispatchEvent(new Event('sesi-habis')); }
-    if (e.kode === 'SESI_TUTUP') window.dispatchEvent(new Event('sesi-tutup'));
     throw e;
   }
 }

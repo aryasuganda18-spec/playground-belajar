@@ -53,13 +53,6 @@ test('galat server membawa kode dari details', async () => {
   await assert.rejects(panggil('kuisGabung', { kode: '999999' }), (e) => e instanceof GalatApi && e.kode === 'TIDAK_ADA');
 });
 
-test('SESI_TUTUP memicu peristiwa sesi-tutup', async () => {
-  balasRpc.tugas_daftar = () => ({ ok: false, status: 400, json: async () => ({ message: 'Sesi ditutup', details: 'SESI_TUTUP' }) });
-  kejadian.length = 0;
-  await assert.rejects(panggil('tugasDaftar'));
-  assert.ok(kejadian.includes('sesi-tutup'));
-});
-
 test('parameter RPC tugasNilai dan kuisJawab dipetakan benar', async () => {
   await panggil('tugasNilai', { pengerjaanId: 'P', soalId: 'S', skor: 0.5 });
   assert.deepEqual(log.at(-1).b, { p_pengerjaan: 'P', p_soal: 'S', p_skor: 0.5 });
@@ -80,13 +73,29 @@ test('daftar kelas dan daftar siswa dipanggil tanpa token (sebelum masuk)', asyn
 });
 
 test('akun dan sesi per kelas: parameter dipetakan benar', async () => {
-  await panggil('sesiBuka', { jam: 8, kelas: '7A' });
-  assert.deepEqual(log.at(-1).b, { p_jam: 8, p_kelas: '7A' });
-  await panggil('sesiTutup', { kelas: null });
-  assert.deepEqual(log.at(-1).b, { p_kelas: null });
+  await panggil('kunciPasang', { kelas: '7A', mapel: 'IPA', menit: 40 });
+  assert.deepEqual(log.at(-1).b, { p_kelas: '7A', p_mapel: 'IPA', p_menit: 40 });
+  await panggil('kunciLepas', { kelas: '7A' });
+  assert.deepEqual(log.at(-1).b, { p_kelas: '7A' });
+  await panggil('kunciHadir', { kelas: '7A' });
+  assert.deepEqual(log.at(-1).b, { p_kelas: '7A' });
+  await panggil('denyut', { terkunci: true, hadir: true });
+  assert.deepEqual(log.at(-1).b, { p_terkunci: true, p_hadir: true });
+  await panggil('denyut', { terkunci: false, hadir: false });
+  assert.deepEqual(log.at(-1).b, { p_terkunci: false, p_hadir: false });
   await panggil('keluarkan', { siswa: '1001' });
   assert.deepEqual(log.at(-1).b, { p_nis: '1001' });
   await panggil('akunBuat', { peran: 'siswa', nama: 'A', nis: 'a1' });
+  assert.equal(log.at(-1).auth, 'Bearer A');
+});
+
+test('aksi sesi lama dan log sudah dihapus', async () => {
+  await assert.rejects(panggil('sesiBuka', {}), (e) => e.kode === 'AKSI');
+  await assert.rejects(panggil('pengampuSimpan', {}), (e) => e.kode === 'AKSI');
+});
+
+test('uji koneksi AI dipanggil dengan token admin', async () => {
+  await panggil('aiUji');
   assert.equal(log.at(-1).auth, 'Bearer A');
 });
 

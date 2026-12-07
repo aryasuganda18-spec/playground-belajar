@@ -1,10 +1,10 @@
 import { el, ganti, buatTab, kartu, medan, toast, jalankanForm, modal, langkah } from './dom.js';
 import { bukaBantuan } from './bantuan.js';
 import { ikon } from './ikon.js';
-import { kartuSesi } from './guru.js';
 import { panggil } from './api.js';
 import { tabPengguna } from './pengguna.js';
 import { tabKelas } from './admin-kelas.js';
+import { kartuKunci } from './guru.js';
 import { hashKodeKeluar, kodeValid } from './kodekeluar.js';
 
 export function mulaiAdmin(wadah, ctx) {
@@ -21,7 +21,7 @@ export function mulaiAdmin(wadah, ctx) {
 async function beranda(isi, ctx, pindah) {
   const r = await panggil('ringkasan');
   const butir = (selesai, judul, ket, id) => el('li', { kelas: 'cek' + (selesai ? ' selesai' : '') }, el('span', { kelas: 'centang' }, selesai ? ikon('centang', 16) : ''), el('div', {}, el('b', {}, judul), el('div', { kelas: 'redup kecil' }, ket)), el('button', { kelas: 'tombol sekunder kecil', onclick: () => pindah(id) }, selesai ? 'Lihat' : 'Kerjakan'));
-  ganti(isi, el('h1', {}, 'Siap-siap sekolah'), kartuSesi(r, () => beranda(isi, ctx, pindah)),
+  ganti(isi, el('h1', {}, 'Siap-siap sekolah'), kartuKunci(ctx),
     el('section', { kelas: 'kartu' }, el('h2', {}, 'Daftar persiapan'),
       el('ul', { kelas: 'daftar' },
         butir(r.kelas.length > 0, 'Kelas', `${r.kelas.length} kelas terdaftar`, 'kelas'),
@@ -82,23 +82,53 @@ async function tabPengaturan(isi) {
 
 function kartuRahasia(r, muat) {
   const coba = async (fn, ok) => { try { await fn(); toast(ok, 'sukses'); muat(); } catch (g) { toast(g.message, 'galat'); } };
+  const tombol = (t, fn, kelas = 'tombol kecil') => el('button', { type: 'button', kelas, onclick: fn }, t);
   const sandi = (ket) => el('input', { type: 'password', autocomplete: 'off', placeholder: ket });
-  const kunci = sandi(r.openrouter ? 'Terpasang (isi untuk mengganti)' : 'sk-or-...');
-  const model = el('input', { value: r.model || '', placeholder: 'Kosongkan untuk model gratis bawaan' });
+  const PENYEDIA = [['openrouter', 'OpenRouter (ada model gratis)'], ['gemini', 'Google Gemini'], ['anthropic', 'Claude (Anthropic)'], ['openai', 'OpenAI (ChatGPT)'], ['groq', 'Groq'], ['deepseek', 'DeepSeek'], ['mistral', 'Mistral'], ['custom', 'Lainnya (alamat OpenAI-compatible)']];
+  const BAWAAN = { openrouter: 'openrouter/free,meta-llama/llama-3.3-70b-instruct:free', gemini: 'gemini-2.5-flash', anthropic: 'claude-haiku-5-5', openai: 'gpt-4o-mini', groq: 'llama-3.3-70b-versatile', deepseek: 'deepseek-chat', mistral: 'mistral-small-latest', custom: 'wajib diisi, sesuai penyedia' };
+  const pil = el('select', { onchange: ubah }, PENYEDIA.map(([v, t]) => el('option', { value: v, selected: v === r.penyedia }, t + (r.kunci[v] ? ' (kunci tersimpan)' : ''))));
+  const kunci = sandi('');
+  const model = el('input');
+  const url = el('input', { placeholder: 'https://api.contoh.com/v1' });
+  const bidangUrl = medan('Alamat API (harus https)', url);
+  const status = el('p', { kelas: 'redup kecil' });
+  function ubah() {
+    const v = pil.value;
+    kunci.placeholder = r.kunci[v] ? 'Terpasang (isi hanya untuk mengganti)' : 'Tempel kunci API di sini';
+    model.value = r.model[v] || '';
+    model.placeholder = BAWAAN[v];
+    url.value = r.aiUrl || '';
+    bidangUrl.hidden = v !== 'custom';
+    status.textContent = v === r.penyedia ? (r.siap ? 'Penyedia aktif. Kunci terpasang.' : 'Penyedia aktif, tetapi kunci belum dipasang.') : 'Belum aktif. Tekan Simpan dan aktifkan untuk memakainya.';
+  }
+  ubah();
+  const simpan = () => coba(async () => {
+    const v = pil.value;
+    if (!r.kunci[v] && !kunci.value.trim()) throw new Error('Tempel kunci API terlebih dahulu.');
+    if (v === 'custom' && !url.value.trim()) throw new Error('Isi alamat API untuk penyedia kustom.');
+    if (v === 'custom' && !model.value.trim()) throw new Error('Isi nama model untuk penyedia kustom.');
+    if (kunci.value.trim()) await panggil('rahasiaSimpan', { kunci: 'KEY_' + v, nilai: kunci.value });
+    await panggil('rahasiaSimpan', { kunci: 'MODEL_' + v, nilai: model.value });
+    if (v === 'custom') await panggil('rahasiaSimpan', { kunci: 'AI_URL', nilai: url.value });
+    await panggil('rahasiaSimpan', { kunci: 'AI_PROVIDER', nilai: v });
+  }, 'Disimpan. Penyedia ini sekarang aktif.');
+  const uji = async () => {
+    toast('Menguji koneksi...');
+    try { const h = await panggil('aiUji'); toast(`Terhubung ke ${h.penyedia} (model ${h.model}).`, 'sukses'); } catch (g) { toast(g.message, 'galat'); }
+  };
   const keluar = sandi('Kode baru (huruf/angka, minimal 6)');
   const daftar = sandi(r.kodeDaftar ? 'Terpasang (isi untuk mengganti)' : 'Minimal 8 karakter');
-  const tombol = (t, fn, kelas = 'tombol kecil') => el('button', { type: 'button', kelas, onclick: fn }, t);
   return kartu('Kunci dan kode rahasia',
     el('p', { kelas: 'redup kecil' }, 'Bagian ini hanya bisa ditulis. Nilainya tidak pernah ditampilkan kembali dan tidak ada di dalam aplikasi.'),
-    el('h3', {}, 'AI (OpenRouter)'), medan('Kunci API', kunci), medan('Model (opsional, pisahkan koma)', model),
+    el('h3', {}, 'AI'), medan('Penyedia', pil), medan('Kunci API', kunci), medan('Model (opsional, kosong = bawaan)', model), bidangUrl, status,
     el('div', { kelas: 'baris', style: 'margin-bottom:1rem' },
-      tombol('Simpan', () => coba(async () => { if (kunci.value.trim()) await panggil('rahasiaSimpan', { kunci: 'OPENROUTER_KEY', nilai: kunci.value }); await panggil('rahasiaSimpan', { kunci: 'AI_MODEL', nilai: model.value }); }, 'Pengaturan AI tersimpan.')),
-      r.openrouter ? tombol('Hapus kunci', () => coba(() => panggil('rahasiaSimpan', { kunci: 'OPENROUTER_KEY', nilai: '' }), 'Kunci AI dihapus.'), 'tombol sekunder kecil') : null),
+      tombol('Simpan dan aktifkan', simpan), tombol('Tes koneksi', uji, 'tombol sekunder kecil'),
+      tombol('Hapus kunci penyedia ini', () => { if (r.kunci[pil.value]) coba(() => panggil('rahasiaSimpan', { kunci: 'KEY_' + pil.value, nilai: '' }), 'Kunci dihapus.'); }, 'tombol-teks')),
+    el('p', { kelas: 'redup kecil' }, 'Tes koneksi memakai penyedia yang sedang aktif, jadi simpan dulu. Kunci tiap penyedia disimpan terpisah, jadi pindah penyedia tidak perlu mengetik ulang.'),
     el('h3', {}, 'Kode rahasia keluar (lepas kunci perangkat)'), medan('Kode baru', keluar),
-    el('p', { kelas: 'redup kecil' }, 'Kode ini dipakai guru atau operator untuk membuka kunci HP siswa. Perangkat menerimanya saat siswa masuk atau membuka aplikasi.'),
+    el('p', { kelas: 'redup kecil' }, 'Dipakai guru atau operator untuk membuka kunci HP siswa. Perangkat menerimanya saat siswa masuk atau membuka aplikasi.'),
     tombol('Ganti kode keluar', () => { if (!kodeValid(keluar.value)) return toast('Kode minimal 6 huruf atau angka.', 'galat'); coba(() => panggil('pengaturanSimpan', { nilai: { kodeKeluarHash: hashKodeKeluar(keluar.value) } }), 'Kode keluar diganti.'); }),
     el('h3', { style: 'margin-top:1.25rem' }, 'Kode pendaftaran siswa'), medan('Kode baru', daftar),
     el('p', { kelas: 'redup kecil' }, 'Siswa wajib memasukkan kode ini saat membuat akun sendiri, sebagai bukti mereka pelajar sekolah ini.'),
     tombol('Ganti kode pendaftaran', () => coba(() => panggil('rahasiaSimpan', { kunci: 'KODE_DAFTAR', nilai: daftar.value }), 'Kode pendaftaran diganti.')));
 }
-
