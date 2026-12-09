@@ -94,6 +94,12 @@ test('aksi sesi lama dan log sudah dihapus', async () => {
   await assert.rejects(panggil('pengampuSimpan', {}), (e) => e.kode === 'AKSI');
 });
 
+test('muat daftar model gratis dipanggil dengan token admin', async () => {
+  await panggil('aiModel', { penyedia: 'groq' });
+  assert.equal(log.at(-1).auth, 'Bearer A');
+  assert.deepEqual(log.at(-1).b, { a: 'aiModel', p: { penyedia: 'groq' } });
+});
+
 test('uji koneksi AI dipanggil dengan token admin', async () => {
   await panggil('aiUji');
   assert.equal(log.at(-1).auth, 'Bearer A');

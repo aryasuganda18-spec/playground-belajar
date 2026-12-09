@@ -160,6 +160,7 @@ const PETA = {
   penggunaUbah: (d) => edge('penggunaUbah', d),
   penggunaHapus: (d) => edge('penggunaHapus', d),
   aiUji: () => edge('aiUji', {}),
+  aiModel: (d) => edge('aiModel', d),
   aiBuatSoal: (d) => edge('aiBuatSoal', d),
   aiCariSumber: (d) => edge('aiCariSumber', d),
   aiNilai: (d) => edge('aiNilai', d),
