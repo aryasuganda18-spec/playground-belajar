@@ -71,11 +71,25 @@ export function modal(judul, isi, tombol = []) {
   const tutup = () => { wadah.hidden = true; wadah.replaceChildren(); };
   wadah.hidden = false;
   ganti(wadah, el('div', { kelas: 'kartu modal-isi' },
-    el('div', { kelas: 'baris spasi' }, el('h2', {}, judul), el('button', { kelas: 'tombol-teks', onclick: tutup, 'aria-label': 'Tutup' }, 'Tutup')),
+    el('div', { kelas: 'modal-kepala' }, el('h2', {}, judul), el('button', { kelas: 'ikon-tombol', onclick: tutup, 'aria-label': 'Tutup' }, ikon('tutup', 20))),
     el('div', { kelas: 'modal-badan' }, isi),
     tombol.length ? el('div', { kelas: 'baris' }, tombol) : null));
   return tutup;
 }
+
+const PEMILIH_ANIMASI = 'h1, .sapa, .kartu, .aksi, .daftar > li, .cek, .kosong, .kembali';
+
+// Memberi nomor urut ke elemen tab yang baru tampil lalu menyalakan animasi masuk (CSS: .isi-tab.baru).
+function animasiMasuk(isi) {
+  isi.classList.remove('baru');
+  [...isi.querySelectorAll(PEMILIH_ANIMASI)].forEach((n, i) => n.style.setProperty('--i', Math.min(i, 14)));
+  void isi.offsetWidth;
+  isi.classList.add('baru');
+  clearTimeout(isi._animasi);
+  isi._animasi = setTimeout(() => isi.classList.remove('baru'), 1400);
+}
+
+export const pemuat = () => el('div', { kelas: 'memuat', role: 'status', 'aria-label': 'Memuat' }, el('i'), el('i'), el('i'));
 
 export function buatTab(wadah, daftar, awal) {
   const bar = el('nav', { kelas: 'navbawah', 'aria-label': 'Menu utama' });
@@ -90,10 +104,13 @@ export function buatTab(wadah, daftar, awal) {
       b.setAttribute('aria-current', aktif ? 'page' : 'false');
     });
     localStorage.setItem(kunciSimpan, t.id);
-    ganti(isi, el('p', { kelas: 'redup' }, 'Memuat...'));
-    Promise.resolve(t.render(isi)).catch((g) => { if (saya === nomor) ganti(isi, el('div', { kelas: 'kosong' }, el('p', { kelas: 'galat' }, g.message), el('button', { kelas: 'tombol sekunder', onclick: () => pilih(t) }, 'Coba lagi'))); });
+    isi.classList.remove('baru');
+    ganti(isi, pemuat());
+    Promise.resolve(t.render(isi))
+      .catch((g) => { if (saya === nomor) ganti(isi, el('div', { kelas: 'kosong' }, el('p', { kelas: 'galat' }, g.message), el('button', { kelas: 'tombol sekunder', onclick: () => pilih(t) }, 'Coba lagi'))); })
+      .then(() => { if (saya === nomor) animasiMasuk(isi); });
   };
-  daftar.forEach((t) => bar.append(el('button', { 'data-id': t.id, onclick: () => pilih(t) }, ikon(t.ikon || t.id), el('span', {}, t.label))));
+  daftar.forEach((t) => bar.append(el('button', { 'data-id': t.id, onclick: () => pilih(t) }, el('span', { kelas: 'nav-ikon' }, ikon(t.ikon || t.id)), el('span', { kelas: 'nav-label' }, t.label))));
   ganti(wadah, isi, bar);
   const pindah = (id) => { const t = daftar.find((x) => x.id === id); if (t) pilih(t); };
   const simpan = localStorage.getItem(kunciSimpan);
@@ -102,7 +119,7 @@ export function buatTab(wadah, daftar, awal) {
 }
 
 export function kosong(judul, keterangan, tombol) {
-  return el('div', { kelas: 'kosong' }, el('b', {}, judul), keterangan ? el('p', { kelas: 'redup' }, keterangan) : null, tombol || null);
+  return el('div', { kelas: 'kosong' }, el('div', { kelas: 'kosong-ikon' }, ikon('kosong', 36)), el('b', {}, judul), keterangan ? el('p', { kelas: 'redup' }, keterangan) : null, tombol || null);
 }
 
 export function langkah(daftar) {
@@ -124,4 +141,10 @@ export function tanya(pesan) {
       el('button', { kelas: 'tombol sekunder', onclick: () => { tutup(); selesai(false); } }, 'Batal')
     ]);
   });
+}
+
+// Sapaan di Beranda: judul besar + stiker tanggal.
+export function sapa(nama, kata = 'Halo') {
+  const hari = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' });
+  return el('div', { kelas: 'sapa' }, el('h1', {}, `${kata}, ${nama}!`), el('span', { kelas: 'stiker' }, hari));
 }

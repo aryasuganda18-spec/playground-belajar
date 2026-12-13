@@ -1,4 +1,4 @@
-import { el, ganti, buatTab, kartu, kosong, toast, tanya, jam, medan, modal } from './dom.js';
+import { el, ganti, buatTab, kartu, kosong, toast, tanya, jam, medan, modal, sapa } from './dom.js';
 import { panggil } from './api.js';
 import { ikon } from './ikon.js';
 import { bukaBantuan } from './bantuan.js';
@@ -42,7 +42,7 @@ async function beranda(isi, ctx, pindah) {
   ];
   const lengkap = kelas.length > 0 && jumlahSiswa > 0 && r.paket > 0;
   ganti(isi,
-    el('h1', {}, `Halo, ${ctx.pengguna.nama.split(' ')[0]}`),
+    sapa(ctx.pengguna.nama.split(' ')[0]),
     el('p', { kelas: 'redup' }, 'Sedang mengajar? Kunci kelasnya di bawah ini. Pilihan lain ada di "Mau melakukan apa?".'),
     kartuKunci(ctx),
     aktif ? el('section', { kelas: 'kartu sorot' }, el('div', { kelas: 'redup kecil' }, 'Kuis sedang berjalan'), el('h2', {}, aktif.judul || 'Kuis live'),
@@ -132,5 +132,5 @@ function lainnya(isi, ctx, sub) {
     aksiBesar('materi', 'Materi', 'Catatan dan tautan untuk kelas', () => tampil.materi(isi)),
     aksiBesar('pengguna', 'Siswa dan kelas', 'Akun siswa, reset PIN, tambah kelas', () => tampil.siswa(isi)),
     aksiBesar('bantuan', 'Cara memakai', 'Panduan singkat untuk guru', () => bukaBantuan('guru')),
-    aksiBesar('lainnya', 'Keluar', 'Akhiri sesi di perangkat ini', ctx.keluar)));
+    aksiBesar('keluar', 'Keluar', 'Akhiri sesi di perangkat ini', ctx.keluar)));
 }

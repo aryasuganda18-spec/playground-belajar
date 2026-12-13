@@ -33,10 +33,11 @@ async function mulai() {
   const isi = el('main', { 'data-peran': pengguna.peran });
   ganti(app,
     el('header', { kelas: 'kepala' },
-      el('div', { kelas: 'merek' }, el('b', {}, 'Playground Belajar'), el('span', {}, konfig?.sekolah || '')),
-      el('div', { kelas: 'baris' }, el('span', { id: 'lencana-kunci', kelas: 'lencana waspada', hidden: true }), el('span', { kelas: 'redup kecil nama' }, `${pengguna.nama}${pengguna.kelas ? ' · ' + pengguna.kelas : ''}`),
-        el('button', { kelas: 'ikon-tombol', onclick: () => bukaBantuan(pengguna.peran), 'aria-label': 'Bantuan' }, ikon('bantuan')),
-        el('button', { kelas: 'tombol sekunder kecil', onclick: () => (pengguna.peran === 'siswa' && kunciAktif() ? dialogOperator() : keluar()) }, 'Keluar'))),
+      el('div', { kelas: 'merek' }, el('span', { kelas: 'merek-lambang' }, ikon('kuis', 24)), el('div', { kelas: 'merek-teks' }, el('b', {}, 'Playground'), el('span', {}, konfig?.sekolah || 'Belajar'))),
+      el('div', { kelas: 'baris' }, el('span', { id: 'lencana-kunci', kelas: 'lencana waspada', hidden: true }),
+        el('div', { kelas: 'pengguna-chip' }, el('span', { kelas: 'avatar', 'aria-hidden': 'true' }, (pengguna.nama || '?').trim().charAt(0).toUpperCase()), el('span', { kelas: 'nama' }, `${pengguna.nama}${pengguna.kelas ? ' · ' + pengguna.kelas : ''}`)),
+        el('button', { kelas: 'ikon-tombol', onclick: () => bukaBantuan(pengguna.peran), 'aria-label': 'Bantuan' }, ikon('bantuan', 22)),
+        el('button', { kelas: 'ikon-tombol', onclick: () => (pengguna.peran === 'siswa' && kunciAktif() ? dialogOperator() : keluar()), 'aria-label': 'Keluar' }, ikon('keluar', 22)))),
     isi);
   const ctx = { pengguna, konfig, keluar, muatUlang: mulai };
   if (pengguna.peran === 'siswa') mulaiSiswa(isi, ctx);

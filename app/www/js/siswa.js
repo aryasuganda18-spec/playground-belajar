@@ -1,4 +1,4 @@
-import { el, ganti, buatTab, kartu, toast, tanggalJam, kosong, jalankanForm } from './dom.js';
+import { el, ganti, buatTab, kartu, toast, tanggalJam, kosong, jalankanForm, sapa } from './dom.js';
 import { bukaBantuan } from './bantuan.js';
 import { panggil } from './api.js';
 import { jalankanKuis } from './kuis-siswa.js';
@@ -51,7 +51,7 @@ async function beranda(isi, wadah, ctx, kembali) {
   const terbuka = tugas.tugas.filter((t) => ['belum', 'berjalan'].includes(t.status));
 
   ganti(isi,
-    el('h1', {}, `Halo, ${ctx.pengguna.nama.split(' ')[0]}`),
+    sapa(ctx.pengguna.nama.split(' ')[0]),
     el('form', { kelas: 'kartu sorot', onsubmit: (e) => { e.preventDefault(); gabung(); } },
       el('h2', {}, 'Ikut kuis live'), el('p', { kelas: 'redup' }, 'Ketik 6 angka yang ditulis guru di papan tulis.'),
       kode, tombol, pesan),

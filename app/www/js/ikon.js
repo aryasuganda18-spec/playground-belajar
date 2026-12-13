@@ -13,7 +13,11 @@ const jalur = {
   log: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5',
   bantuan: 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1-1.5 2M12 17h.01',
   kembali: 'M15 5l-7 7 7 7',
-  centang: 'M5 12l5 5 9-10'
+  centang: 'M5 12l5 5 9-10',
+  tutup: 'M6 6l12 12M18 6L6 18',
+  kosong: 'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9',
+  keluar: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+  kelas: 'M3 20h18M5 20V9l7-5 7 5v11M10 20v-6h4v6'
 };
 
 export function ikon(nama, ukuran = 22) {
@@ -24,7 +28,7 @@ export function ikon(nama, ukuran = 22) {
   s.setAttribute('height', ukuran);
   s.setAttribute('fill', 'none');
   s.setAttribute('stroke', 'currentColor');
-  s.setAttribute('stroke-width', '1.8');
+  s.setAttribute('stroke-width', '2.4');
   s.setAttribute('stroke-linecap', 'round');
   s.setAttribute('stroke-linejoin', 'round');
   s.setAttribute('aria-hidden', 'true');

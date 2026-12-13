@@ -2,7 +2,7 @@
   "appId": "id.my.smpsainslis.belajar",
   "appName": "Playground Belajar",
   "webDir": "app/www",
-  "backgroundColor": "#07110e",
+  "backgroundColor": "#fff3d1",
   "server": { "androidScheme": "https" },
   "android": { "allowMixedContent": false }
 }

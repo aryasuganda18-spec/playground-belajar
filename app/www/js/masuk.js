@@ -1,5 +1,6 @@
 import { el, ganti, medan, jalankanForm, modal, toast } from './dom.js';
 import { panggil, sesi } from './api.js';
+import { ikon } from './ikon.js';
 
 async function formDaftar(kolomId, kolomPin) {
   let daftar = [];
@@ -40,9 +41,14 @@ export function tampilMasuk(app, selesai) {
       });
     }
   },
-  el('h1', { kelas: 'logo' }, 'Playground ', el('span', {}, 'Belajar')),
-  el('p', { kelas: 'redup' }, 'SMP Sains Lombok Islamic School'),
+  el('h2', {}, 'Ayo masuk!'),
   medan('NIS atau email', id), medan('PIN / kata sandi', pin), tombol, pesan,
   el('button', { type: 'button', kelas: 'tombol-teks', onclick: () => formDaftar(id, pin) }, 'Siswa baru? Buat akun'));
-  ganti(app, el('div', { kelas: 'masuk' }, form));
+  ganti(app, el('div', { kelas: 'masuk' },
+    ['b1', 'b2', 'b3', 'b4'].map((k) => el('i', { kelas: 'masuk-bentuk ' + k, 'aria-hidden': 'true' })),
+    el('div', { kelas: 'masuk-hero' },
+      el('div', { kelas: 'masuk-lambang' }, ikon('kuis', 40)),
+      el('h1', {}, 'Playground ', el('span', {}, 'Belajar')),
+      el('span', { kelas: 'stiker' }, 'SMP Sains Lombok Islamic School')),
+    form));
 }

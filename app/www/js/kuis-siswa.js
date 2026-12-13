@@ -53,7 +53,7 @@ export async function jalankanKuis(wadah, ctx, id, selesai) {
       const so = s.soal;
       let kontrol;
       if (sudah) kontrol = el('div', { kelas: 'kartu' }, el('h2', {}, 'Jawaban terkirim'), el('p', { kelas: 'redup' }, 'Peringkat muncul setelah semua teman selesai menjawab.'));
-      else if (so.jenis === 'pg') kontrol = el('div', { kelas: 'opsi-kisi' }, so.opsi.map((o) => el('button', { kelas: 'opsi', onclick: () => jawab(String(o.i)) }, o.t)));
+      else if (so.jenis === 'pg') kontrol = el('div', { kelas: 'opsi-kisi' }, so.opsi.map((o, n) => el('button', { kelas: 'opsi', onclick: () => jawab(String(o.i)) }, el('span', { kelas: 'opsi-huruf' }, 'ABCD'[n] || n + 1), el('span', {}, o.t))));
       else {
         const m = el('input', { placeholder: 'Ketik jawabanmu', autocomplete: 'off' });
         kontrol = el('form', { kelas: 'baris', onsubmit: (e) => { e.preventDefault(); if (m.value.trim()) jawab(m.value); } }, el('div', { style: 'flex:1' }, m), el('button', { kelas: 'tombol', type: 'submit' }, 'Kirim'));
@@ -63,7 +63,8 @@ export async function jalankanKuis(wadah, ctx, id, selesai) {
       const h = s.hasil;
       const kunciTeks = h.jenis === 'pg' ? h.opsi[h.kunci] : [].concat(h.kunci).join(' / ');
       ganti(layar, judul,
-        el('div', { kelas: 'kartu' }, el('h2', { kelas: h.benar ? 'sukses' : 'galat' }, h.benar ? `Benar! +${h.poin}` : (h.jawabanSaya === null ? 'Tidak menjawab' : 'Belum tepat')),
+        el('div', { kelas: 'kartu' },
+          el('div', { kelas: 'ledakan ' + (h.benar ? '' : h.jawabanSaya === null ? 'netral' : 'salah') }, el('span', {}, h.benar ? 'BENAR!' : (h.jawabanSaya === null ? 'KOSONG' : 'YAH!'), h.benar ? el('small', {}, `+${h.poin}`) : null)),
           el('p', {}, h.teks), el('p', { kelas: 'redup' }, 'Jawaban benar: ', el('b', {}, kunciTeks)), h.pembahasan ? el('p', { kelas: 'redup' }, h.pembahasan) : null),
         el('div', { kelas: 'kartu' }, el('h3', {}, 'Peringkat sementara'), daftarPeringkat(h.top, h.saya), h.saya && !h.top.some((x) => x.u === h.saya.u) ? el('p', { kelas: 'redup' }, `Kamu di peringkat ${h.saya.rank} dengan ${h.saya.skor} poin.`) : null),
         el('p', { kelas: 'redup' }, 'Menunggu guru melanjutkan...'));
@@ -77,6 +78,7 @@ export async function jalankanKuis(wadah, ctx, id, selesai) {
     if (!status || status.fase !== 'soal') return;
     const sisa = sisaMs();
     teksWaktu.textContent = formatSisa(sisa);
+    teksWaktu.classList.toggle('genting', sisa > 0 && sisa <= 5000);
     isiBilah.style.width = `${Math.min(100, (sisa / (status.durasi * 1000)) * 100)}%`;
   }, 250);
 
