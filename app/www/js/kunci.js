@@ -12,7 +12,10 @@ const TIKET = 'tiketKode';
 const TERTUNDA = 'kodeTertunda';
 
 let p = null; // kehadiran di halaman siswa
-let kunci = null; // ada hanya selagi guru mengunci kelas ini
+let kunci = null; // ada selagi guru mengunci kelas ini, atau selagi siswa mengerjakan tugas berkunci
+let dariServer = false; // perintah kunci dari guru (lewat denyut)
+let lokal = false; // kunci karena tugas (kotak "kunci perangkat" saat tugas dibuat)
+let infoServer = null;
 
 const penutup = () => document.getElementById('penutup');
 const plugin = () => window.Capacitor?.Plugins?.KunciBelajar;
@@ -135,7 +138,7 @@ async function pasangKunci(info) {
   kunci = ini;
   pasangPenjaga(ini);
   lencana();
-  toast(`Kelas dikunci${info.guru ? ' oleh ' + info.guru : ''}${info.mapel ? ' (' + info.mapel + ')' : ''}.`, 'sukses');
+  toast(info.lokal ? 'Perangkat dikunci selama kamu mengerjakan tugas.' : `Kelas dikunci${info.guru ? ' oleh ' + info.guru : ''}${info.mapel ? ' (' + info.mapel + ')' : ''}.`, 'sukses');
   if (!plugin()) return; // di peramban tanpa plugin: hanya penanda dan penjaga tombol kembali
   const coba = async () => {
     try { await plugin().mulai(); } catch (g) { tampilWajibKunci(coba, g.message); return; }
@@ -170,6 +173,15 @@ function lepasKunci(diam = false) {
   if (!diam) toast('Kunci dibuka. Kamu boleh memakai aplikasi lain.', 'sukses');
 }
 
+// Kunci dipasang bila guru memerintahkan ATAU siswa sedang mengerjakan tugas berkunci; dilepas bila keduanya tidak ada
+async function sinkron() {
+  const mau = dariServer || lokal;
+  if (mau && !kunci) await pasangKunci(infoServer || { lokal: true, mapel: 'Tugas' });
+  else if (!mau && kunci) lepasKunci();
+  else if (kunci) { if (infoServer) kunci.info = infoServer; lencana(); }
+}
+export const kunciTugas = (aktif) => { lokal = !!aktif; return sinkron(); };
+
 const kunciNyata = () => !!kunci && !kunci.perluKunci && !kunci.tanpaKunci;
 
 async function denyut() {
@@ -181,9 +193,9 @@ async function denyut() {
     ini.gagal = 0;
     if (ini.putus) { ini.putus = false; if (kunci?.perluKunci) tampilWajibKunci(); else sembunyi(); }
     if (h.keluar) { const aksi = ini.ketikaLogoutPaksa; selesaiKunci(); aksi?.(); return; }
-    if (h.kunci && !kunci) await pasangKunci(h);
-    else if (!h.kunci && kunci) lepasKunci();
-    else if (kunci) { kunci.info = h; lencana(); }
+    dariServer = !!h.kunci;
+    infoServer = h.kunci ? h : null;
+    await sinkron();
   } catch (g) {
     if (p !== ini || !g.jaringan) return;
     ini.gagal += 1;
@@ -212,6 +224,7 @@ export function selesaiKunci() {
     clearInterval(p.pewaktuTiket);
     p.lepasTampil?.();
     p = null;
+    dariServer = false; lokal = false; infoServer = null;
     if (sesi.ambil()) panggil('denyut', { terkunci: false, hadir: false }, { batas: 3000 }).catch(() => {});
   }
   lepasKunci(true);

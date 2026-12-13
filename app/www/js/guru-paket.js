@@ -1,6 +1,7 @@
 import { el, ganti, kartu, medan, modal, toast, jalankanForm, tanya } from './dom.js';
 import { panggil } from './api.js';
-import { bacaBerkasSoal, templatSoalXlsx } from './impor.js';
+import { bacaBerkasSoal, TEMPLAT_SOAL } from './impor.js';
+import { eksporDialog } from './ekspor.js';
 
 const kosong = (jenis = 'pg') => ({ jenis, teks: '', opsi: ['', '', '', ''], kunci: jenis === 'pg' ? 0 : jenis === 'isian' ? [] : '', bobot: 1, pembahasan: '' });
 
@@ -74,7 +75,7 @@ async function editor(isi, ctx, id) {
     el('div', { kelas: 'baris', style: 'margin-bottom:1rem' },
       el('button', { type: 'button', kelas: 'tombol sekunder', onclick: () => { soal.push(kosong()); gambarSoal(); } }, '+ Soal'),
       el('button', { type: 'button', kelas: 'tombol sekunder', onclick: () => berkas.click() }, 'Impor Excel / Word'),
-      el('button', { type: 'button', kelas: 'tombol-teks', onclick: () => templatSoalXlsx() }, 'Unduh templat Excel'),
+      el('button', { type: 'button', kelas: 'tombol-teks', onclick: () => eksporDialog('Templat soal', TEMPLAT_SOAL) }, 'Unduh templat Excel'),
       el('button', { type: 'button', kelas: 'tombol sekunder', onclick: () => dialogAi(ctx, (baru) => { soal = soal.filter((s) => s.teks.trim()).concat(baru); gambarSoal(); }) }, 'Buat dengan AI'), berkas),
     daftar, pesan,
     el('div', { kelas: 'baris' }, simpan, el('button', { type: 'button', kelas: 'tombol sekunder', onclick: () => tabPaket(isi, ctx) }, 'Batal'))));
@@ -82,7 +83,7 @@ async function editor(isi, ctx, id) {
 
 function dialogAi(ctx, tambah) {
   const topik = el('input', { placeholder: 'Topik, misalnya: sistem peredaran darah' });
-  const jumlah = el('input', { type: 'number', min: 1, max: 10, value: 5 });
+  const jumlah = el('input', { type: 'number', min: 1, max: 40, value: 10 });
   const tingkat = el('input', { value: 'SMP kelas 7' });
   const jenis = { pg: true, isian: false, uraian: false };
   const kotak = Object.keys(jenis).map((j) => el('label', { kelas: 'baris' }, el('input', { type: 'checkbox', checked: jenis[j], style: 'width:auto;min-height:0', onchange: (e) => { jenis[j] = e.target.checked; } }), { pg: 'Pilihan ganda', isian: 'Isian', uraian: 'Uraian' }[j]));
@@ -97,11 +98,11 @@ function dialogAi(ctx, tambah) {
   }) }, 'Cari sumber (Wikipedia)');
   const buat = el('button', { type: 'button', kelas: 'tombol', onclick: () => jalankanForm(buat, pesan, async () => {
     const sumber = [...terpilih.entries()].map(([j, e]) => `${j}: ${e}`).join('\n\n');
-    const h = await panggil('aiBuatSoal', { topik: topik.value, jumlah: Number(jumlah.value), tingkat: tingkat.value, jenis: Object.keys(jenis).filter((j) => jenis[j]), sumber }, { batas: 90000 });
+    const h = await panggil('aiBuatSoal', { topik: topik.value, jumlah: Number(jumlah.value), tingkat: tingkat.value, jenis: Object.keys(jenis).filter((j) => jenis[j]), sumber }, { batas: 170000 });
     tambah(h.soal);
     tutup();
-    toast(`${h.soal.length} soal dibuat AI. Periksa kebenarannya sebelum dipakai.` + (h.dibuang ? ` ${h.dibuang} soal dibuang karena format salah.` : ''), 'sukses');
+    toast(h.kurang ? `AI hanya menghasilkan ${h.soal.length} dari ${h.diminta} soal yang valid. Tambahkan sisanya dengan menekan Buat dengan AI sekali lagi.` : `${h.soal.length} soal dibuat AI. Periksa kebenarannya sebelum dipakai.`, h.kurang ? undefined : 'sukses');
   }) }, 'Buat soal');
-  const tutup = modal('Buat soal dengan AI', el('div', {}, medan('Topik', topik), el('div', { kelas: 'baris' }, medan('Jumlah', jumlah), medan('Tingkat', tingkat)), el('div', { kelas: 'baris' }, kotak),
-    el('p', { kelas: 'redup kecil' }, 'Opsional: cari sumber dulu supaya AI memakai fakta dari sumber itu. Hasil AI harus selalu diperiksa guru.'), cari, sumberWadah, pesan), [buat]);
+  const tutup = modal('Buat soal dengan AI', el('div', {}, medan('Topik', topik), el('div', { kelas: 'baris' }, medan('Jumlah soal (1-40)', jumlah), medan('Tingkat', tingkat)), el('div', { kelas: 'baris' }, kotak),
+    el('p', { kelas: 'redup kecil' }, 'Maksimal 40 soal. Lebih dari 10 soal dibuat bertahap sehingga bisa memakan 30 sampai 60 detik; tunggu sampai selesai. Opsional: cari sumber dulu supaya AI memakai fakta dari sumber itu. Hasil AI harus selalu diperiksa guru.'), cari, sumberWadah, pesan), [buat]);
 }

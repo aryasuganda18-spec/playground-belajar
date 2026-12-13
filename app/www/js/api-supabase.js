@@ -138,6 +138,7 @@ const PETA = {
   tugasDraf: (d) => rpc('tugas_draf', { ...id(d), p_jawab: d.jawab || {} }),
   tugasKumpul: (d) => rpc('tugas_kumpul', { ...id(d), p_jawab: d.jawab || {} }),
   tugasHasil: (d) => rpc('tugas_hasil', id(d)),
+  tugasHapus: (d) => rpc('tugas_hapus', id(d)),
   tugasNilai: (d) => rpc('tugas_nilai', { p_pengerjaan: d.pengerjaanId, p_soal: d.soalId, p_skor: d.skor }),
   // Kode operator sekali pakai (lepas kunci)
   operatorBuatKode: (d) => rpc('operator_buat_kode', { p_jumlah: d.jumlah, p_jam: d.jam }),
@@ -165,9 +166,6 @@ const PETA = {
   aiCariSumber: (d) => edge('aiCariSumber', d),
   aiNilai: (d) => edge('aiNilai', d),
   aiTanya: (d) => edge('aiTanya', d),
-  // Berkas berat akan memakai Google Drive (belum disambungkan)
-  berkasUnggah: () => { throw new GalatApi('BELUM_ADA', 'Unggah berkas butuh Google Drive yang belum disambungkan. Pakai jenis Catatan atau Tautan dulu.'); },
-  berkasAmbil: () => { throw new GalatApi('BELUM_ADA', 'Berkas belum bisa dibuka karena Google Drive belum disambungkan.'); }
 };
 
 export function jalankan(aksi, data) {
@@ -175,3 +173,27 @@ export function jalankan(aksi, data) {
   return PETA[aksi](data || {});
 }
 export const keluarSupabase = () => T.hapus();
+
+// Menyimpan berkas ekspor (mis. Excel) sementara di penyimpanan pribadi guru dan mengembalikan tautan unduh berumur 10 menit.
+// Tautan dibuka di peramban biasa karena WebView aplikasi tidak bisa menyimpan berkas dari blob.
+export async function unggahEkspor(nama, blob) {
+  const gagal = () => new GalatApi('EKSPOR', 'Gagal menyiapkan berkas. Periksa koneksi internet lalu coba lagi.', true);
+  try {
+    const t = await token();
+    const uid = T.ambil().uid;
+    const h = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + t };
+    const json = { ...h, 'Content-Type': 'application/json' };
+    try { // bersihkan berkas ekspor lama milik sendiri (lebih dari sehari)
+      const daftar = await (await fetch(`${SUPABASE_URL}/storage/v1/object/list/ekspor`, { method: 'POST', headers: json, body: JSON.stringify({ prefix: uid, limit: 100 }) })).json();
+      const lama = (Array.isArray(daftar) ? daftar : []).filter((f) => Date.now() - Date.parse(f.created_at) > 86400000).map((f) => `${uid}/${f.name}`);
+      if (lama.length) await fetch(`${SUPABASE_URL}/storage/v1/object/ekspor`, { method: 'DELETE', headers: json, body: JSON.stringify({ prefixes: lama }) });
+    } catch { /* pembersihan hanya tambahan */ }
+    const jalur = `${uid}/${Date.now()}-${nama}`;
+    const naik = await fetch(`${SUPABASE_URL}/storage/v1/object/ekspor/${jalur}`, { method: 'POST', headers: { ...h, 'Content-Type': blob.type || 'application/octet-stream' }, body: blob });
+    if (!naik.ok) throw gagal();
+    const tanda = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/ekspor/${jalur}`, { method: 'POST', headers: json, body: JSON.stringify({ expiresIn: 600 }) });
+    if (!tanda.ok) throw gagal();
+    const { signedURL } = await tanda.json();
+    return `${SUPABASE_URL}/storage/v1${signedURL}${signedURL.includes('?') ? '&' : '?'}download=${encodeURIComponent(nama)}`;
+  } catch (e) { throw e instanceof GalatApi ? e : gagal(); }
+}

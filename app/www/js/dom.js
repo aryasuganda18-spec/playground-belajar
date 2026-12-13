@@ -1,12 +1,19 @@
 import { ikon } from './ikon.js';
 
+const laporGalat = (g) => toast((g && g.message) || 'Terjadi kesalahan.', 'galat');
+
 export function el(tag, atribut = {}, ...anak) {
   const node = document.createElement(tag);
   for (const [nama, nilai] of Object.entries(atribut)) {
     if (nilai === false || nilai === null || nilai === undefined) continue;
     if (nama === 'kelas') node.className = nilai;
     else if (nama === 'untuk') node.htmlFor = nilai;
-    else if (nama in node) node[nama] = nilai;
+    else if (/^on/.test(nama) && typeof nilai === 'function') {
+      // Galat dari pengendali (termasuk yang async) selalu ditampilkan, bukan ditelan diam-diam
+      node[nama] = function (e) {
+        try { const r = nilai.call(this, e); if (r && typeof r.then === 'function') r.catch(laporGalat); return r; } catch (g) { laporGalat(g); }
+      };
+    } else if (nama in node) node[nama] = nilai;
     else node.setAttribute(nama, nilai === true ? '' : nilai);
   }
   for (const a of anak.flat(Infinity)) {
@@ -31,14 +38,6 @@ export function formatSisa(ms) {
   const d = total % 60;
   const dua = (n) => String(n).padStart(2, '0');
   return j > 0 ? `${j}:${dua(m)}:${dua(d)}` : `${dua(m)}:${dua(d)}`;
-}
-
-export function pilihanKelas(daftar, atribut = {}) {
-  return el('select', atribut, daftar.map((k) => el('option', { value: k.id }, k.nama)));
-}
-
-export function pesan(jenis, isi) {
-  return el('p', { kelas: jenis }, isi);
 }
 
 export async function jalankanForm(tombol, penampilPesan, tugas) {

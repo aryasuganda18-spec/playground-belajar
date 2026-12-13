@@ -76,42 +76,10 @@ export async function bacaBerkasSoal(file) {
   throw new Error('Format berkas harus .xlsx, .csv, .docx, atau .txt');
 }
 
-export async function templatSoalXlsx() {
-  const XLSX = await muatXlsx();
-  const aoa = [
-    ['jenis', 'soal', 'A', 'B', 'C', 'D', 'kunci', 'bobot', 'pembahasan'],
-    ['pg', 'Hasil 2 + 2 adalah...', '3', '4', '5', '6', 'B', 1, 'Penjumlahan dasar'],
-    ['isian', 'Ibu kota Indonesia adalah...', '', '', '', '', 'Jakarta|DKI Jakarta', 1, ''],
-    ['uraian', 'Jelaskan proses fotosintesis.', '', '', '', '', 'Menyebut cahaya matahari, klorofil, CO2, air, glukosa', 2, '']
-  ];
-  const buku = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(buku, XLSX.utils.aoa_to_sheet(aoa), 'Soal');
-  unduhBlob('templat-soal.xlsx', new Blob([XLSX.write(buku, { type: 'array', bookType: 'xlsx' })]));
-}
-
-export async function unduhBlob(nama, blob) {
-  // WebView Android tidak memproses tautan unduh; Web Share membuka menu Simpan/Drive/WhatsApp
-  const berkas = new File([blob], nama, { type: blob.type });
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [berkas] })) { await navigator.share({ files: [berkas], title: nama }); return; }
-  } catch (g) { if (g && g.name === 'AbortError') return; }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = nama;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
-
-export async function unduhXlsx(nama, aoa) {
-  const XLSX = await muatXlsx();
-  const buku = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(buku, XLSX.utils.aoa_to_sheet(aoa), 'Nilai');
-  unduhBlob(nama, new Blob([XLSX.write(buku, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-}
-
-export function unduhCsv(nama, aoa) {
-  const sel = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  unduhBlob(nama, new Blob(['﻿' + aoa.map((b) => b.map(sel).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' }));
-}
+// Isi templat Excel untuk impor soal; diunduh lewat dialog ekspor (cara yang sama dengan ekspor nilai)
+export const TEMPLAT_SOAL = [
+  ['jenis', 'soal', 'A', 'B', 'C', 'D', 'kunci', 'bobot', 'pembahasan'],
+  ['pg', 'Hasil 2 + 2 adalah...', '3', '4', '5', '6', 'B', 1, 'Penjumlahan dasar'],
+  ['isian', 'Ibu kota Indonesia adalah...', '', '', '', '', 'Jakarta|DKI Jakarta', 1, ''],
+  ['uraian', 'Jelaskan proses fotosintesis.', '', '', '', '', 'Menyebut cahaya matahari, klorofil, CO2, air, glukosa', 2, '']
+];

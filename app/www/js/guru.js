@@ -6,7 +6,7 @@ import { tabKuis } from './guru-kuis.js';
 import { tabPaket } from './guru-paket.js';
 import { tabTugas } from './guru-tugas.js';
 import { tabMateri } from './guru-materi.js';
-import { peramban } from './siswa.js';
+import { dialogTambahKelas } from './kelas-dialog.js';
 import { tabPengguna } from './pengguna.js';
 
 export function mulaiGuru(wadah, ctx) {
@@ -14,7 +14,7 @@ export function mulaiGuru(wadah, ctx) {
   const pindah = (id) => nav.pindah(id);
   const sub = (judul, render) => (isi) => {
     const balik = () => nav.pindah('lainnya');
-    const kepala = el('button', { kelas: 'kembali', onclick: balik }, ikon('kembali', 18), 'Lainnya');
+    const kepala = el('button', { kelas: 'kembali', onclick: balik }, ikon('kembali', 18), 'Menu');
     const badan = el('div', {});
     ganti(isi, kepala, badan);
     return render(badan, ctx);
@@ -23,29 +23,40 @@ export function mulaiGuru(wadah, ctx) {
     { id: 'beranda', label: 'Beranda', render: (i) => beranda(i, ctx, pindah) },
     { id: 'kuis', label: 'Kuis', ikon: 'kuis', render: (i) => tabKuis(i, ctx, pindah) },
     { id: 'paket', label: 'Soal', ikon: 'soal', render: (i) => tabPaket(i, ctx) },
-    { id: 'tugas', label: 'Tugas', render: (i) => tabTugas(i, ctx) },
-    { id: 'lainnya', label: 'Lainnya', render: (i) => lainnya(i, ctx, sub) }
+    { id: 'tugas', label: 'Tugas', render: (i) => tabTugas(i, ctx, pindah) },
+    { id: 'lainnya', label: 'Menu', render: (i) => lainnya(i, ctx, sub) }
   ]);
 }
 
 async function beranda(isi, ctx, pindah) {
-  const r = await panggil('ringkasan');
+  const [r, { kelas }] = await Promise.all([panggil('ringkasan'), panggil('kelasDaftar')]);
   const aktif = r.kuisAktif;
-  const langkahAwal = r.paket === 0;
+  const jumlahSiswa = kelas.reduce((n, k) => n + Number(k.jumlah), 0);
+  const muat = () => beranda(isi, ctx, pindah);
+  const butir = (selesai, judul, ket, tombol, aksi) => el('li', { kelas: 'cek' + (selesai ? ' selesai' : '') }, el('span', { kelas: 'centang' }, selesai ? ikon('centang', 16) : ''),
+    el('div', {}, el('b', {}, judul), el('div', { kelas: 'redup kecil' }, ket)), selesai ? null : el('button', { type: 'button', kelas: 'tombol kecil', onclick: aksi }, tombol));
+  const langkah = [
+    butir(kelas.length > 0, '1. Buat kelas', kelas.length ? `${kelas.length} kelas siap` : 'Kelas dipakai untuk mengunci, memberi tugas, dan mengelompokkan siswa.', 'Tambah kelas', () => dialogTambahKelas(muat)),
+    butir(jumlahSiswa > 0, '2. Masukkan siswa', jumlahSiswa ? `${jumlahSiswa} siswa terdaftar` : 'Buat akun siswa atau impor dari Excel.', 'Tambah siswa', () => { localStorage.setItem('lainnyaBuka', 'siswa'); pindah('lainnya'); }),
+    butir(r.paket > 0, '3. Buat paket soal', r.paket ? `${r.paket} paket tersimpan` : 'Dipakai ulang untuk kuis live dan tugas. AI bisa membantu.', 'Buat soal', () => pindah('paket'))
+  ];
+  const lengkap = kelas.length > 0 && jumlahSiswa > 0 && r.paket > 0;
   ganti(isi,
     el('h1', {}, `Halo, ${ctx.pengguna.nama.split(' ')[0]}`),
+    el('p', { kelas: 'redup' }, 'Sedang mengajar? Kunci kelasnya di bawah ini. Pilihan lain ada di "Mau melakukan apa?".'),
     kartuKunci(ctx),
     aktif ? el('section', { kelas: 'kartu sorot' }, el('div', { kelas: 'redup kecil' }, 'Kuis sedang berjalan'), el('h2', {}, aktif.judul || 'Kuis live'),
       el('div', { kelas: 'kode-kecil' }, aktif.kode),
-      el('button', { kelas: 'tombol', onclick: () => { localStorage.setItem('kuisGuruAktif', aktif.id); pindah('kuis'); } }, 'Lanjut ke kuis')) : null,
-    el('section', { kelas: 'kartu' }, el('h2', {}, 'Mau ngapain hari ini?'),
+      el('button', { type: 'button', kelas: 'tombol', onclick: () => { localStorage.setItem('kuisGuruAktif', aktif.id); pindah('kuis'); } }, 'Lanjut ke kuis')) : null,
+    lengkap ? null : el('section', { kelas: 'kartu' }, el('h2', {}, 'Mulai dari sini'), el('p', { kelas: 'redup' }, 'Tiga langkah awal supaya semua fitur bisa dipakai.'), el('ul', { kelas: 'daftar' }, langkah)),
+    el('section', { kelas: 'kartu' }, el('h2', {}, 'Mau melakukan apa?'),
       el('div', { kelas: 'aksi-besar' },
-        aksiBesar('kuis', 'Mulai kuis live', langkahAwal ? 'Buat paket soal dulu' : 'Siswa ikut pakai kode 6 angka', () => pindah(langkahAwal ? 'paket' : 'kuis')),
-        aksiBesar('soal', 'Buat soal', `${r.paket} paket tersimpan`, () => pindah('paket')),
-        aksiBesar('tugas', 'Beri PR', `${r.tugas} tugas dibuat`, () => pindah('tugas')),
-        aksiBesar('materi', 'Bagikan materi', `${r.materi} materi`, () => { localStorage.setItem('lainnyaBuka', 'materi'); pindah('lainnya'); }))),
-    langkahAwal ? kosong('Mulai dari sini', 'Belum ada paket soal. Paket soal adalah kumpulan pertanyaan yang dipakai ulang untuk kuis live maupun PR.', el('button', { kelas: 'tombol', onclick: () => pindah('paket') }, 'Buat paket soal pertama')) : null,
-    el('button', { kelas: 'tombol-teks', onclick: () => bukaBantuan('guru') }, 'Lihat cara memakai'));
+        aksiBesar('kuis', 'Kuis live', r.paket ? 'Siswa ikut dengan kode 6 angka' : 'Butuh paket soal dulu', () => pindah(r.paket ? 'kuis' : 'paket')),
+        aksiBesar('tugas', 'Beri tugas / PR', `${r.tugas} tugas dibuat`, () => pindah('tugas')),
+        aksiBesar('soal', 'Paket soal', `${r.paket} paket tersimpan`, () => pindah('paket')),
+        aksiBesar('materi', 'Bagikan materi', `${r.materi} materi`, () => { localStorage.setItem('lainnyaBuka', 'materi'); pindah('lainnya'); }),
+        aksiBesar('pengguna', 'Siswa dan kelas', `${jumlahSiswa} siswa di ${kelas.length} kelas`, () => { localStorage.setItem('lainnyaBuka', 'siswa'); pindah('lainnya'); }))),
+    el('button', { type: 'button', kelas: 'tombol-teks', onclick: () => bukaBantuan('guru') }, 'Lihat cara memakai'));
 }
 
 // Kunci kelas: guru berganti kelas tiap mapel, jadi semua guru bisa mengunci/membuka kelas mana pun.
@@ -114,14 +125,12 @@ function lainnya(isi, ctx, sub) {
   const buka = localStorage.getItem('lainnyaBuka');
   const tampil = {
     materi: sub('Materi', tabMateri),
-    peramban: sub('Peramban', peramban),
     siswa: sub('Siswa', tabPengguna)
   };
   if (buka && tampil[buka]) { localStorage.removeItem('lainnyaBuka'); return tampil[buka](isi); }
-  ganti(isi, el('h1', {}, 'Lainnya'), el('div', { kelas: 'aksi-besar' },
-    aksiBesar('materi', 'Materi', 'PDF, tautan, catatan untuk kelas', () => tampil.materi(isi)),
-    aksiBesar('pengguna', 'Siswa', 'Buat akun, reset PIN, impor', () => tampil.siswa(isi)),
-    aksiBesar('peramban', 'Peramban', 'Cari di web, bookmark resmi', () => tampil.peramban(isi)),
+  ganti(isi, el('h1', {}, 'Menu'), el('div', { kelas: 'aksi-besar' },
+    aksiBesar('materi', 'Materi', 'Catatan dan tautan untuk kelas', () => tampil.materi(isi)),
+    aksiBesar('pengguna', 'Siswa dan kelas', 'Akun siswa, reset PIN, tambah kelas', () => tampil.siswa(isi)),
     aksiBesar('bantuan', 'Cara memakai', 'Panduan singkat untuk guru', () => bukaBantuan('guru')),
     aksiBesar('lainnya', 'Keluar', 'Akhiri sesi di perangkat ini', ctx.keluar)));
 }

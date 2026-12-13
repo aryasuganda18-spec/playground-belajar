@@ -2,6 +2,7 @@ import { el, ganti, kartu, medan, modal, toast, jalankanForm, tanya } from './do
 import { panggil } from './api.js';
 import { muatXlsx } from './impor.js';
 import { eksporDialog } from './ekspor.js';
+import { dialogTambahKelas } from './kelas-dialog.js';
 
 function parseCsv(teks) {
   const baris = teks.replace(/\r/g, '').split('\n').map((b) => b.trim()).filter(Boolean);
@@ -115,7 +116,7 @@ export async function tabPengguna(isi, ctx) {
 
   ganti(isi, kartu(admin ? 'Pengguna' : 'Siswa saya',
     el('p', { kelas: 'redup' }, admin ? 'Kelola semua akun. Impor CSV/Excel dengan kolom: nis (atau id), nama, kelas, peran, email (guru/admin), pin (boleh kosong).' : 'Buat dan kelola akun siswa di kelas yang Anda ampu. Impor CSV/Excel dengan kolom: nis, nama, kelas, pin (boleh kosong).'),
-    el('div', { kelas: 'baris', style: 'margin-bottom:1rem' }, el('button', { type: 'button', kelas: 'tombol', onclick: formTambah }, 'Tambah akun'), el('button', { type: 'button', kelas: 'tombol sekunder', onclick: () => berkas.click() }, 'Impor CSV / Excel'), berkas),
+    el('div', { kelas: 'baris', style: 'margin-bottom:1rem' }, el('button', { type: 'button', kelas: 'tombol', onclick: formTambah }, 'Tambah akun'), el('button', { type: 'button', kelas: 'tombol sekunder', onclick: () => dialogTambahKelas(muat) }, 'Tambah kelas'), el('button', { type: 'button', kelas: 'tombol sekunder', onclick: () => berkas.click() }, 'Impor CSV / Excel'), berkas),
     el('div', { kelas: 'baris', style: 'margin-bottom:.5rem' }, cari, sKelas, sPeran), jumlah, wadah));
   gambar();
 }

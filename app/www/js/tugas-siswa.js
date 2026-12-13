@@ -1,8 +1,10 @@
 import { el, ganti, formatSisa, toast, tanya } from './dom.js';
 import { panggil } from './api.js';
+import { kunciTugas } from './kunci.js';
 
 export async function kerjakanTugas(wadah, ctx, tugas, selesai) {
   const data = await panggil('tugasMulai', { id: tugas.id });
+  if (tugas.kunci) await kunciTugas(true); // guru mencentang "kunci perangkat saat mengerjakan"
   const jawab = { ...data.draf };
   const terima = performance.now();
   let sudahKumpul = false;
@@ -27,6 +29,7 @@ export async function kerjakanTugas(wadah, ctx, tugas, selesai) {
       const h = await panggil('tugasKumpul', { id: tugas.id, jawab }, { batas: 30000 });
       clearInterval(pewaktu);
       clearInterval(pewaktuDraf);
+      kunciTugas(false); // sudah dikumpulkan: kunci tugas dilepas
       ganti(wadah, el('div', { kelas: 'kartu' }, el('h2', {}, 'Jawaban terkumpul'),
         el('p', {}, h.status === 'selesai' ? `Nilai kamu: ${h.nilai}` : 'Ada soal uraian yang menunggu dinilai guru.'),
         el('button', { kelas: 'tombol', onclick: selesai }, 'Kembali')));

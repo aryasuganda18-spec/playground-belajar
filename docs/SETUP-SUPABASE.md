@@ -10,6 +10,16 @@ Fungsi server (Edge Function): `gerbang` (akun + AI), `verify_jwt=false` karena 
 - Akun dibuat dari aplikasi: admin (semua peran) dan guru (siswa di kelasnya) lewat Pengguna / Lainnya > Siswa saya; impor CSV/Excel; atau siswa mendaftar sendiri dengan **kode rahasia sekolah** (ganti di Atur > Kunci dan kode rahasia).
 - Kode pendaftaran disimpan hanya sebagai hash SHA-256 di tabel `rahasia`. Percobaan salah dibatasi 8 kali per 15 menit per alamat IP.
 
+## Pembaruan 13 Des 2026
+- **Kunci perangkat saat tugas**: kotak itu di form tugas kini benar-benar bekerja. Selama siswa mengerjakan tugas berkunci, perangkat terkunci (juga bila guru tidak menekan Kunci kelas); terbuka saat dikumpulkan atau waktu habis. Kunci kelas dari guru tidak ikut terlepas.
+- **Ekspor Excel**: file `.xlsx` dibuat di perangkat (`xlsx-mini.js`, tanpa pustaka), disimpan sementara di bucket privat `ekspor` (hanya pemiliknya), lalu diunduh lewat tautan berumur 10 menit di peramban. Cara lama (tautan unduh dari WebView) memang tidak bisa menyimpan berkas di Android. Cadangan: tombol Salin tabel.
+- **Penilaian**: setelah nilai uraian disimpan, tabel, status, dan data ekspor ikut diperbarui. Ekspor memuat nilai per soal.
+- **AI**: sampai 40 soal per permintaan (dibagi bertahap 10 soal, dilengkapi bila kurang, soal kembar dibuang). Satu permintaan guru dihitung satu jatah.
+- **Kelas**: guru dan admin sama-sama bisa menambah kelas (Siswa > Tambah kelas, atau di form tugas). Ubah nama dan hapus kelas tetap admin.
+- **Tugas**: bisa dihapus oleh pembuatnya (atau admin).
+- **Semua tombol**: kegagalan dari server kini selalu tampil sebagai pesan (sebelumnya sebagian tombol diam saja bila ditolak, sehingga tampak mati).
+- **Dihapus karena tidak berguna/tidak tersambung**: opsi materi "Berkas" (menunggu Google Drive), Peramban di menu guru, ekspor CSV dan fungsi unduh lama, serta beberapa fungsi yang tak terpakai.
+
 ## Kunci kelas (guru tekan Kunci / Buka kunci)
 - Tabel `kunci_kelas`: satu baris = kelas sedang dikunci (siapa, mata pelajaran, berakhir kapan). Kunci berakhir otomatis (bawaan 60 menit, maks 4 jam) supaya tidak tersangkut bila guru lupa membuka.
 - Aplikasi **bebas** sampai guru menekan Kunci. Siswa yang sudah masuk ke halaman siswa mengirim denyut tiap 5 detik (`denyut`); server menjawab apakah kelasnya dikunci. Hanya saat dijawab "kunci" aplikasi memasang kunci layar (plugin `KunciBelajar`), dan melepasnya saat guru membuka.

@@ -30,7 +30,7 @@ globalThis.__panggil = async (aksi, data) => {
   return {};
 };
 
-const { mulaiPresensi, selesaiKunci, kunciAktif } = await import('../app/www/js/kunci.js');
+const { mulaiPresensi, selesaiKunci, kunciAktif, kunciTugas } = await import('../app/www/js/kunci.js');
 const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('selama guru belum mengunci, perangkat bebas dan tidak ada kunci layar', async () => {
@@ -78,4 +78,34 @@ test('keluar dari halaman siswa menandai tidak hadir dan menghentikan denyut', a
   assert.deepEqual(denyut.at(-1), { terkunci: false, hadir: false });
   await tunggu(120);
   assert.equal(denyut.length, n, 'tidak boleh ada denyut lagi setelah keluar');
+});
+
+test('tugas berkunci: perangkat terkunci walau guru tidak mengunci kelas, dan terbuka setelah dikumpulkan', async () => {
+  balasan = { kunci: false, keluar: false };
+  mulaiPresensi({ ketikaLogoutPaksa: () => {} });
+  await tunggu(80);
+  assert.equal(kunciAktif(), false);
+  const sebelum = jejak.mulai;
+  await kunciTugas(true);
+  assert.equal(kunciAktif(), true, 'terkunci saat mengerjakan tugas');
+  assert.ok(jejak.mulai > sebelum);
+  await tunggu(120); // denyut berikutnya menjawab "tidak dikunci": kunci tugas tidak boleh terlepas sendiri
+  assert.equal(kunciAktif(), true);
+  assert.equal(denyut.at(-1).terkunci, true);
+  await kunciTugas(false);
+  assert.equal(kunciAktif(), false, 'terbuka setelah tugas dikumpulkan');
+  selesaiKunci();
+});
+
+test('kunci tugas tidak melepas kunci kelas dari guru', async () => {
+  balasan = { kunci: true, keluar: false, guru: 'Bu Rina' };
+  mulaiPresensi({ ketikaLogoutPaksa: () => {} });
+  await tunggu(120);
+  await kunciTugas(true);
+  await kunciTugas(false);
+  assert.equal(kunciAktif(), true, 'guru masih mengunci kelas');
+  balasan = { kunci: false, keluar: false };
+  await tunggu(120);
+  assert.equal(kunciAktif(), false);
+  selesaiKunci();
 });
